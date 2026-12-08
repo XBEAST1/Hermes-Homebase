@@ -8,3 +8,5 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Agent entry point (`AGENT.md`): rules, state file, stop points, phase checks, placeholders.
 - Phase 00 (install Debian, human guide) and phase 01 (base system).
 - README, MIT license, security policy.
+- Phase 02 (Docker Engine from Docker's apt repo, container log limits, Arcane 3) and the monitoring compose template with Arcane, which can edit and redeploy `~/monitoring` and `~/homepage`.
+- Troubleshooting guide, starting with the ghcr.io "denied" pull error.

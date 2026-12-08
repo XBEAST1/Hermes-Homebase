@@ -1,0 +1,34 @@
+# Hermes Homebase: monitoring stack, lives at ~/monitoring/compose.yaml
+# Phase 02 starts only Arcane (`docker compose up -d arcane`); phase 03 adds the rest.
+# Every port binds to the Tailscale address only; `tailscale serve` adds HTTPS on top.
+# Secrets come from ./.env (chmod 600). Variable names are listed in .env.example.
+services:
+  # Arcane: web dashboard for containers, images, volumes and compose projects.
+  # Docs: https://getarcane.app/docs/get-started/installation
+  arcane:
+    image: ghcr.io/getarcaneapp/manager:v3
+    container_name: arcane
+    restart: unless-stopped
+    ports: ["{{TS_IP}}:3552:3552"]
+    environment:
+      ARCANE_APP_URL: https://{{TS_HOST}}:8443
+      PUID: "{{UID}}"
+      PGID: "{{GID}}"
+      ARCANE_ENCRYPTION_KEY: ${ARCANE_ENCRYPTION_KEY:?set ARCANE_ENCRYPTION_KEY in .env}
+      # Lets Arcane edit and redeploy ~/monitoring and ~/homepage: /stacks/<name> maps to ~/<name> on the host
+      ARCANE_PROJECTS_DIRECTORIES: '[{"path":"/stacks:{{HOME}}","enabled":true}]'
+    cgroup: host
+    healthcheck:
+      test: ["CMD", "./arcane", "health", "--timeout", "2s"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - arcane-data:/app/data
+      - "{{HOME}}/monitoring:/stacks/monitoring"
+      - "{{HOME}}/homepage:/stacks/homepage"
+
+volumes:
+  arcane-data:
