@@ -1,0 +1,12 @@
+# Hermes Homebase: daily quick snapshot of Hermes state.
+# Install: copy both files to ~/.config/systemd/user/, then
+#   systemctl --user daemon-reload && systemctl --user enable --now hermes-backup.timer
+# The snapshot (config.yaml, .env, auth.json, cron jobs, state.db, pairing data) lands in
+# ~/.hermes/state-snapshots/<timestamp>-daily/ with mode 600. Hermes keeps the newest 20.
+# Restore: see https://hermes-agent.nousresearch.com/docs/reference/cli-commands#hermes-backup
+[Unit]
+Description=Hermes quick state snapshot
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/hermes backup --quick --label daily

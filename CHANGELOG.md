@@ -12,3 +12,4 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Troubleshooting guide, starting with the ghcr.io "denied" pull error.
 - Phase 03 (Beszel hub and agent, Dozzle, healthchecks for each) and the Homepage template: compose with a read-only socket proxy, settings, services with example cards for each status type, widgets, bookmarks, optional Arcane live widget.
 - Optional Uptime Kuma template for phase 06.
+- Phase 04 (Hermes Agent: install, providers with fallbacks, gateway service, Discord by default, web chat on the tailnet, smart approvals with a deny list, daily state snapshots) with the Hermes settings script, `.env` reference and backup timer.

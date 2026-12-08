@@ -1,0 +1,233 @@
+# Phase 04: Hermes Agent
+
+## Purpose
+
+Install Hermes Agent, connect it to the user's LLM providers with a fallback chain, run its gateway as an always-on service, connect the chat platform (Discord by default), publish the web chat on the tailnet, and set the safety defaults and a daily state backup.
+
+## Inputs
+
+- Phases 01 to 03 done. Homepage is up.
+- State file: `chat_platform` (`discord` by default, `telegram` or `none`), `{{TS_IP}}`, `{{TS_HOST}}`.
+- Docs: https://hermes-agent.nousresearch.com/docs/ (the site may redirect to hermesagent.com; both are official). For any detail this file does not cover, check https://hermes-agent.nousresearch.com/docs/llms.txt first.
+
+## Steps
+
+### 4.1 Install
+
+Download the installer to a file, read it, summarize for the user in two or three lines what it does, then run it. Never pipe it into a shell.
+
+```
+mkdir -p ~/.hermes-homebase/tmp && cd ~/.hermes-homebase/tmp
+curl -fsSL -o hermes-install.sh https://hermes-agent.nousresearch.com/install.sh
+less hermes-install.sh          # read it (or open it with your file tool)
+bash hermes-install.sh --non-interactive --skip-computer-use
+```
+
+- `--non-interactive` skips the setup wizard; the user runs the parts that need secrets in 4.2 and 4.5.
+- `--skip-computer-use` skips desktop control, which a headless server cannot use. Keep the browser tool (it needs no display).
+- Code goes to `~/.hermes/hermes-agent/`, data to `~/.hermes/`, the `hermes` command to `~/.local/bin/`.
+
+```
+export PATH="$HOME/.local/bin:$PATH"     # new shells get it from ~/.bashrc
+hermes --version
+sudo loginctl enable-linger "$USER"      # user services keep running with nobody logged in
+loginctl show-user "$USER" -p Linger      # Linger=yes
+rm ~/.hermes-homebase/tmp/hermes-install.sh
+```
+
+Docs: https://hermes-agent.nousresearch.com/docs/getting-started/installation
+
+### 4.2 LLM providers (stop point S8)
+
+Hermes needs at least one provider. More providers and more keys mean fewer stuck replies and nightly jobs: when one provider hits a rate limit or an outage, Hermes moves to the next. Order of use: the primary model, then every key in its pool, then each fallback in turn.
+
+The user enters secrets directly into Hermes over SSH, so nothing passes through this chat. Set `status: waiting-for-user` and stop:
+
+```
+## Your turn
+Hermes needs an AI provider. Good free or cheap starting points: Google Gemini (free API key at aistudio.google.com), OpenRouter (many models, one key), or a subscription you already pay for (ChatGPT, Claude, Nous Portal) through its login.
+Run these on your computer (each one opens Hermes on the server; it asks for keys without showing them):
+1. Primary model:
+   ssh -t <user>@{{TS_IP}} hermes model
+2. Fallbacks, at least one, ideally on a different provider (repeat for each):
+   ssh -t <user>@{{TS_IP}} hermes fallback add
+3. Optional, more keys for the same provider (rotated before falling back):
+   ssh -t <user>@{{TS_IP}} hermes auth add <provider> --type api-key
+For a subscription login, the command prints a link and a code: open the link on your computer and enter the code.
+Then reply "providers done" and tell me which provider and model should run the nightly jobs (cheap and reliable is best; it can be the primary).
+```
+
+After the reply:
+
+```
+hermes fallback list
+hermes fallback check            # exit 0: every entry is usable
+hermes config set cron.model <model>
+hermes config set cron.model_provider <provider>
+hermes chat -q "Reply with the single word: ready" --oneshot -Q
+```
+
+The test must print `ready` (plus a `session_id:` line). Scheduled jobs are never pinned to a model, so they use `cron.model` and then the fallback chain.
+
+Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/fallback-providers, https://hermes-agent.nousresearch.com/docs/user-guide/features/credential-pools, https://hermes-agent.nousresearch.com/docs/guides/oauth-over-ssh
+
+### 4.3 Safety and web settings
+
+```
+cp ~/.hermes-homebase/repo/templates/hermes/settings.sh ~/.hermes-homebase/tmp/
+```
+
+Fill `{{TS_HOST}}` in the copy, read it, then `sh ~/.hermes-homebase/tmp/settings.sh`. It must end with `Hermes settings applied`. It sets:
+
+- `approvals.mode: smart`: an auxiliary model approves low-risk commands, blocks dangerous ones and asks the user about the rest.
+- A deny list that is checked even if approvals are later switched off: force pushes, piping a download into a shell, raw writes to disks.
+- `security.allow_private_urls: true`, so Hermes can open services on this server and the tailnet.
+- `gateway.allow_all_users: false`: only allowlisted chat users get answers.
+- The web chat (`webapp`), published in 4.6.
+
+MCP servers added later must get `trust: untrusted` unless the user wrote them; every tool call from an untrusted server then needs approval. Tell the user this in your report.
+
+Docs: https://hermes-agent.nousresearch.com/docs/user-guide/security
+
+### 4.4 Gateway service
+
+```
+hermes gateway install           # systemd user service hermes-gateway
+hermes gateway status
+systemctl --user is-enabled hermes-gateway    # enabled
+```
+
+Logs: `journalctl --user -u hermes-gateway -f`. Restart after config changes: `hermes gateway restart`.
+
+Docs: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/
+
+### 4.5 Chat platform (stop point S9)
+
+Skip this step if `chat_platform: none`.
+
+**Discord** (default). Set `status: waiting-for-user` and stop:
+
+```
+## Your turn
+Create the Discord bot (about 5 minutes). Use a Discord server that only you (or people you trust) are in; create one with the + button if needed.
+1. Open https://discord.com/developers/applications > New Application, name it (e.g. Hermes).
+2. Bot tab: click Reset Token and copy the token (you paste it in step 4, nowhere else).
+   On the same page turn ON "Server Members Intent" and "Message Content Intent", then Save.
+3. Leave this page open.
+4. On your computer run:
+   ssh -t <user>@{{TS_IP}} hermes gateway setup
+   Pick Discord and paste the token. The wizard checks it, prints an invite link and adds you as the only allowed user.
+5. Open the invite link, add the bot to your server.
+6. In the channel where Hermes should post reminders and job results, type /sethome
+Then reply "discord done" and answer:
+- Should Hermes answer every message in your server without an @mention? Recommended "yes" if the server is only yours. (Direct messages are always answered.)
+```
+
+After the reply:
+
+- If the answer was yes: `hermes config set platforms.discord.free_response_channels '*'`
+- `hermes gateway restart`, wait 20 seconds, then `journalctl --user -u hermes-gateway --since -2min | grep -iE 'discord|error'` must show the Discord connection and no errors.
+- `grep -c '^DISCORD_ALLOWED_USERS=.\+' ~/.hermes/.env` must print `1` (never print the line itself).
+
+**Telegram**: the same flow with @BotFather (`/newbot` gives the token), `hermes gateway setup` > Telegram, and the user's numeric ID from @userinfobot as the allowed user. Home channel: `/sethome` in the chat.
+
+Docs: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/discord, https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram
+
+### 4.6 Web chat on the tailnet
+
+The gateway serves the web chat (Hermes' browser workspace) on `127.0.0.1:9120`. Because `webapp.public_url` is set, it requires a sign-in. Ask the user to set the password themselves:
+
+```
+## Your turn
+Set the username and password for Hermes' web chat (save them in your password manager). On your computer run:
+   ssh -t <user>@{{TS_IP}} hermes webapp password
+If that says "invalid choice", run instead:
+   ssh -t <user>@{{TS_IP}} hermes dashboard password
+Reply "password set".
+```
+
+Then:
+
+```
+hermes gateway restart
+tailscale serve --bg --https=8448 http://127.0.0.1:9120
+hermes webapp --status            # Serving at http://127.0.0.1:9120
+```
+
+The user opens `https://{{TS_HOST}}:8448` and signs in. Hermes' separate `hermes dashboard` is deprecated in favour of this web chat; do not install it.
+
+Add the card to Homepage: in `~/homepage/config/services.yaml` replace `- AI: []` with
+
+```
+- AI:
+    - Hermes:
+        icon: mdi-robot-happy-outline
+        href: https://{{TS_HOST}}:8448
+        description: Chat with your agent
+        siteMonitor: http://127.0.0.1:9120
+```
+
+Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/webapp-auth
+
+### 4.7 Voice messages (optional)
+
+If the user sends voice messages from their phone, Hermes can transcribe them. Ask once, in the next message you send anyway:
+
+- Default, no key: `hermes config set stt.enabled true` (the `local` provider runs a small Whisper model on the CPU; slower, private).
+- Faster: a free Groq key (console.groq.com). The user runs `ssh -t <user>@{{TS_IP}} 'read -rs -p "Groq API key: " k && echo && hermes config set GROQ_API_KEY "$k" >/dev/null && echo saved'` (the key is not shown), then you run `hermes config set stt.provider groq` and `hermes config set stt.enabled true`.
+
+Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/voice-mode
+
+### 4.8 Daily state backup
+
+Hermes snapshots its state before every update, but not on a schedule. Add a daily snapshot (config, `.env`, `auth.json`, cron jobs, sessions database) at 04:00:
+
+```
+mkdir -p ~/.config/systemd/user
+cp ~/.hermes-homebase/repo/templates/hermes/systemd/hermes-backup.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now hermes-backup.timer
+systemctl --user start hermes-backup.service       # one run now, to test
+ls ~/.hermes/state-snapshots/                       # a <timestamp>-daily folder
+```
+
+Snapshots are mode 600 and stay on this machine; Hermes keeps the newest 20 (about 70 MB each on a busy install). They protect against a broken config or a bad update, not against a dead disk. Restore commands: https://hermes-agent.nousresearch.com/docs/reference/cli-commands#hermes-backup
+
+### 4.9 Profiles (tell the user, do not set up)
+
+v1 uses the single `default` profile. Mention in your report that the user can later add separate personas, each with its own config, memory and skills, for example a coding agent:
+
+```
+hermes profile create coder --clone     # copies config, keys and skills, not chat history
+coder chat                               # use it from the terminal
+```
+
+Cloned profiles leave out bot tokens and allowlists. The single gateway serves every profile. Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
+
+## Checks
+
+| Check | Command | Expected |
+|---|---|---|
+| Installed | `hermes --version` | a version line |
+| Health | `hermes doctor 2>&1 \| grep -cE '✗\|✘'` | `0`. Warnings (⚠) about optional features, logins the user did not choose or upstream npm audit notes are fine; fix real problems with `hermes doctor --fix` |
+| One-shot prompt | `hermes chat -q "Reply with the single word: ready" --oneshot -Q` | `ready` |
+| Fallbacks usable | `hermes fallback check` | exit 0, at least one fallback |
+| Approvals | `hermes config get approvals.mode` | `smart` |
+| Gateway service | `systemctl --user is-active hermes-gateway` | `active` |
+| Linger | `loginctl show-user "$USER" -p Linger` | `Linger=yes` |
+| Web chat local | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:9120/` | `302` to `/login` (sign-in gate on) |
+| HTTPS route | `tailscale serve status` | 8448 proxies to `http://127.0.0.1:9120` |
+| Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
+| Secrets file | `stat -c %a ~/.hermes/.env` | `600` |
+| Chat (user) | user sends "hi" to the bot in a DM | a reply within a minute |
+| Stranger blocked | `grep -c '^DISCORD_ALLOWED_USERS=.\+' ~/.hermes/.env` | `1` |
+| Homepage (user) | user opens `https://{{TS_HOST}}` | the Hermes card has a green dot |
+| Reboot survives | `sudo systemctl reboot`, reconnect, rerun "Gateway service" and "Web chat local", then the user messages the bot | active, 200, a reply |
+
+## Rollback
+
+- Stop the bot: `hermes gateway stop`; remove the service: `hermes gateway uninstall`.
+- Web chat route: `tailscale serve --https=8448 off`.
+- Backup timer: `systemctl --user disable --now hermes-backup.timer`, then delete the two unit files.
+- A setting: `hermes config set <key> <old value>`; full restore from a snapshot with the commands in the backup docs above.
+- Uninstall Hermes only if the user asks: follow https://hermes-agent.nousresearch.com/docs/getting-started/installation (keeps `~/.hermes` unless the user wants it gone).
