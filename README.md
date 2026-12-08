@@ -4,7 +4,7 @@
 
 Your own AI home server: [Hermes Agent](https://hermes-agent.nousresearch.com/docs), a self-maintaining memory vault, and a monitored Docker stack, built for you by your coding agent.
 
-> Unofficial community project. Not affiliated with Nous Research.
+> Independent project. Not made by or affiliated with Nous Research.
 
 **Just want the AI memory?** You already have a Linux box (or a Raspberry Pi) with Hermes? [Start here: phases/05-brain.md](phases/05-brain.md).
 
