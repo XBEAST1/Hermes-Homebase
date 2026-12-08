@@ -1,0 +1,7 @@
+// Per-device Obsidian state stays local
+workspace.json
+workspace-mobile.json
+workspaces.json
+(?d).DS_Store
+plugins/*/histories.json
+*.sync-conflict-*

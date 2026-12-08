@@ -53,6 +53,7 @@ Templates live in `templates/` (local copy: `~/.hermes-homebase/repo/templates/`
 | `{{TS_IP}}` | Server's Tailscale IPv4 | `tailscale ip -4` |
 | `{{TS_HOST}}` | Full MagicDNS name, e.g. `box.tail1234.ts.net` | `tailscale status --json \| jq -r '.Self.DNSName' \| sed 's/\.$//'` |
 | `{{USER_NAME}}` | The human's display name | asked in phase 03 or 05 |
+| `{{DATE}}` | Today's date, `YYYY-MM-DD` | `date +%F` |
 | `{{CHAT_PLATFORM}}` | `discord`, `telegram` or `none` | state file `answers` |
 | `{{BRAIN_REPO}}` | SSH URL of the private brain backup repo | asked in phase 05 |
 

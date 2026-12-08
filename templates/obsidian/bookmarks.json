@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "type": "file",
+      "ctime": 1796733030142,
+      "path": "index.md",
+      "title": "Index"
+    },
+    {
+      "type": "file",
+      "ctime": 1796733030142,
+      "path": "me.md",
+      "title": "Me"
+    },
+    {
+      "type": "file",
+      "ctime": 1796733030142,
+      "path": "concepts/work-activity.md",
+      "title": "Work activity"
+    }
+  ]
+}

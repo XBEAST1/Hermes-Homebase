@@ -1,0 +1,7 @@
+// Sync rules for the brain vault (server is the only writer of wiki pages)
+/inbox
+.obsidian
+.trash
+.git
+(?d).DS_Store
+*.sync-conflict-*

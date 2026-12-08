@@ -1,0 +1,11 @@
+.stfolder/
+.stversions/
+inbox/.stfolder/
+inbox/.stversions/
+.obsidian/.stfolder/
+.obsidian/.stversions/
+.obsidian/workspace*.json
+.obsidian/plugins/*/histories.json
+.trash/
+.DS_Store
+*.sync-conflict-*

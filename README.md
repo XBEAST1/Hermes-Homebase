@@ -85,8 +85,8 @@ The agent stops at these points and tells you exactly what to do. Secrets are ne
 | S7 | 03 | Homepage personalisation | Greeting name, city for weather, bookmarks; optional keys for live widgets |
 | S8 | 04 | LLM providers | Add API keys or run the provider login the agent shows |
 | S9 | 04 | Chat platform and web chat | Create the Discord (or Telegram) bot and enter its token in Hermes' setup; set the web chat password |
-| S10 | 05 | Brain git backup | Create a private repo, add the server's deploy key, give the repo URL |
-| S11 | 05 | Client devices | Install Syncthing and Obsidian, share the device ID, accept folders |
+| S10 | 05 | Brain git backup | Create a private repo, add the server's deploy key, give the repo URL and your commit name and email |
+| S11 | 05 | Client devices | Install Syncthing and Obsidian, share the device ID, accept the three folders, open the vault |
 | S12 | 05 | First fill | Paste the self-report prompt into your other AIs, save the answers to `inbox/` |
 | S13 | 99 | Sign-off | Read the final report |
 
