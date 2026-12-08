@@ -48,7 +48,7 @@ What to do:
 Then reply with:
 - Timezone (IANA name, e.g. Europe/Berlin, America/New_York, Asia/Tokyo)?
 - Hostname for the server (lowercase letters, digits, hyphens; current: <hostname>)?
-- Modules: all core modules (base, docker-arcane, monitoring, hermes, brain)? Any optional ones (remote folder mounts, more brain devices, Steadway)?
+- Modules: all core modules (base, docker-arcane, monitoring, hermes, brain)? Any optional ones (Uptime Kuma, remote folder mounts, more brain devices, Steadway)?
 - Chat platform for Hermes: Discord, Telegram, or none (web and terminal only)?
 - Did you create a DHCP reservation for <ip> in your router (yes / no / can't)?
 - SSH: I will turn off password login and root login. Every device you SSH from needs a key first (phase 00 step 4). Is that done for all of them (yes / list the missing ones)?

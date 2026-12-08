@@ -1,0 +1,10 @@
+# Docs: https://gethomepage.dev/configs/bookmarks/
+# Phase 03 (S7) replaces or extends these with the user's own links,
+# and phase 05 adds the brain backup repo.
+- Help:
+    - Hermes docs:
+        - icon: mdi-book-open-variant
+          href: https://hermes-agent.nousresearch.com/docs
+    - Hermes Homebase:
+        - icon: si-github
+          href: https://github.com/XBEAST1/hermes-homebase

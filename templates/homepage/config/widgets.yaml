@@ -1,0 +1,32 @@
+# Docs: https://gethomepage.dev/widgets/
+- greeting:
+    text_size: xl
+    text: Welcome back, {{USER_NAME}}
+- resources:
+    label: System
+    cpu: true
+    memory: true
+    cputemp: true
+    uptime: true
+    units: metric
+    refresh: 3000
+- resources:
+    label: Storage
+    disk: /
+- datetime:
+    text_size: l
+    format:
+      dateStyle: medium
+      timeStyle: short
+      hour12: true
+- search:
+    provider: duckduckgo
+    target: _blank
+# Weather (optional, phase 03 S7), no API key needed: https://gethomepage.dev/widgets/info/openmeteo/
+# - openmeteo:
+#     label: <city>
+#     latitude: <lat>
+#     longitude: <lon>
+#     timezone: {{TZ}}
+#     units: metric
+#     cache: 5

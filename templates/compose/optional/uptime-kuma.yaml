@@ -1,0 +1,18 @@
+# Hermes Homebase: optional Uptime Kuma (phase 06).
+# Merge the service and the volume into ~/monitoring/compose.yaml, then: docker compose up -d uptime-kuma
+# Host network, listening on the Tailscale address only, so it can also check services bound
+# to 127.0.0.1 (Hermes). Docs: https://github.com/louislam/uptime-kuma/wiki
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      UPTIME_KUMA_HOST: "{{TS_IP}}"
+      UPTIME_KUMA_PORT: "3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+
+volumes:
+  uptime-kuma-data:

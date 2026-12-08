@@ -1,0 +1,54 @@
+# Docs: https://gethomepage.dev/configs/services/
+# Icons: sh-<app> from https://selfh.st/icons, mdi-<name> from https://pictogrammers.com/library/mdi/
+# Status dots:
+#   Docker app:   server: local + container: <name>   (Running / Healthy)
+#   Host service: siteMonitor: http://127.0.0.1:<port> (HTTP status)
+#   Link only:    neither (no dot). Use this for services that reject plain probes (403).
+- Server:
+    - Arcane:
+        icon: sh-arcane
+        href: https://{{TS_HOST}}:8443
+        description: Docker containers and stacks
+        server: local
+        container: arcane
+        # Live counts (phase 03, S7): create an Arcane API key, put it in ~/homepage/.env, then uncomment.
+        # widget:
+        #   type: arcane
+        #   url: http://{{TS_IP}}:3552
+        #   env: 0
+        #   version: 2
+        #   key: "{{HOMEPAGE_VAR_ARCANE_KEY}}"
+    - Beszel:
+        icon: sh-beszel
+        href: https://{{TS_HOST}}:8444
+        description: System metrics
+        server: local
+        container: beszel
+    - Dozzle:
+        icon: sh-dozzle
+        href: https://{{TS_HOST}}:8445
+        description: Live container logs
+        server: local
+        container: dozzle
+
+# Phase 04 adds the Hermes cards here.
+- AI: []
+
+# Your own apps. Examples, one per card type:
+# - Projects:
+#     - My API:                      # Docker container
+#         icon: mdi-api
+#         href: https://{{TS_HOST}}:8450
+#         description: Backend for my app
+#         server: local
+#         container: my-api
+#     - My script UI:                # host service on 127.0.0.1
+#         icon: mdi-console
+#         href: https://{{TS_HOST}}:8451
+#         description: Small web tool
+#         siteMonitor: http://127.0.0.1:8765
+#     - Router:                      # link only
+#         icon: mdi-router-wireless
+#         href: http://192.168.1.1
+#         description: Router admin
+- Projects: []

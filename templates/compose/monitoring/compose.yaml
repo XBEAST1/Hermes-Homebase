@@ -1,6 +1,6 @@
 # Hermes Homebase: monitoring stack, lives at ~/monitoring/compose.yaml
-# Phase 02 starts only Arcane (`docker compose up -d arcane`); phase 03 adds the rest.
-# Every port binds to the Tailscale address only; `tailscale serve` adds HTTPS on top.
+# Phase 02 starts only Arcane (`docker compose up -d arcane`); phase 03 starts the rest.
+# Ports bind to the Tailscale address only; `tailscale serve` adds HTTPS on top.
 # Secrets come from ./.env (chmod 600). Variable names are listed in .env.example.
 services:
   # Arcane: web dashboard for containers, images, volumes and compose projects.
@@ -30,5 +30,59 @@ services:
       - "{{HOME}}/monitoring:/stacks/monitoring"
       - "{{HOME}}/homepage:/stacks/homepage"
 
+  # Beszel hub: system metrics and history.
+  # Docs: https://beszel.dev/guide/getting-started
+  beszel:
+    image: henrygd/beszel:latest
+    container_name: beszel
+    restart: unless-stopped
+    ports: ["{{TS_IP}}:8090:8090"]
+    environment:
+      APP_URL: https://{{TS_HOST}}:8444
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 60s
+      timeout: 5s
+      start_period: 10s
+    volumes:
+      - beszel-data:/beszel_data
+      - beszel-socket:/beszel_socket
+
+  # Beszel agent for this server; the hub reaches it through a shared unix socket.
+  # Started after the hub admin adds the system and the public key is in .env.
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      KEY: ${BESZEL_AGENT_KEY:-}
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 60s
+      timeout: 5s
+      start_period: 10s
+    volumes:
+      - beszel-socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Dozzle: live container logs, read-only.
+  # Docs: https://dozzle.dev/guide/getting-started
+  dozzle:
+    image: amir20/dozzle:v11
+    container_name: dozzle
+    restart: unless-stopped
+    ports: ["{{TS_IP}}:8081:8080"]
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 60s
+      timeout: 5s
+      start_period: 10s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
 volumes:
   arcane-data:
+  beszel-data:
+  beszel-socket:

@@ -13,7 +13,7 @@ Your own AI home server: [Hermes Agent](https://hermes-agent.nousresearch.com/do
 | Part | What it does |
 |---|---|
 | **Docker + [Arcane](https://github.com/getarcaneapp/arcane)** | Docker Engine from Docker's official repo, managed from a web dashboard (containers, stacks, images, volumes). |
-| **Monitoring** | [Beszel](https://beszel.dev) (system metrics), [Uptime Kuma](https://github.com/louislam/uptime-kuma) (uptime checks and alerts), [Dozzle](https://dozzle.dev) (live container logs). |
+| **Monitoring** | [Beszel](https://beszel.dev) (system metrics and alerts), [Dozzle](https://dozzle.dev) (live container logs). Optional: [Uptime Kuma](https://github.com/louislam/uptime-kuma) (uptime checks with phone alerts). |
 | **Start page** | [Homepage](https://gethomepage.dev): every service with a live status dot, plus CPU, memory, disk and temperature. |
 | **Hermes Agent** | An always-on personal AI agent you can talk to from Discord, Telegram, the terminal or the web. |
 | **The brain** | An Obsidian vault that Hermes maintains as an LLM Wiki: it reads your notes and chats every night, updates the wiki, backs it up to a private git repo, and syncs it to your devices with Syncthing. Any AI can read it through one `AGENTS.md` file. |
@@ -64,10 +64,10 @@ Debian 13 is the supported system. Ubuntu may work but is untested.
 | [00 Install Debian](phases/00-install-debian.md) | you | Headless Debian 13, SSH key, passwordless sudo for setup |
 | [01 Base](phases/01-base.md) | agent | Updates, timezone, key-only SSH, zram, Tailscale |
 | [02 Docker and Arcane](phases/02-docker-arcane.md) | agent | Docker Engine, Arcane dashboard |
-| [03 Monitoring](phases/03-monitoring.md) | agent | Beszel, Uptime Kuma, Dozzle, Homepage |
+| [03 Monitoring](phases/03-monitoring.md) | agent | Beszel, Dozzle, Homepage |
 | [04 Hermes](phases/04-hermes.md) | agent | Hermes Agent, providers, chat bot, safety |
 | [05 Brain](phases/05-brain.md) | agent | Vault, Syncthing, nightly jobs, git backup |
-| [06 Optional](phases/06-optional.md) | agent | Remote folder mounts, more devices, Steadway |
+| [06 Optional](phases/06-optional.md) | agent | Uptime Kuma, remote folder mounts, more devices, Steadway |
 | [99 Final check](phases/99-final-check.md) | agent | Health report and next steps |
 
 ## What you will be asked
@@ -82,14 +82,13 @@ The agent stops at these points and tells you exactly what to do. Secrets are ne
 | S4 | 01 | Tailscale login | Open the login link, approve the machine, enable HTTPS certificates |
 | S5 | 02 | Arcane first login | Log in to Arcane, set the admin password |
 | S6 | 03 | Beszel pairing | Create the hub admin, copy the agent key where the agent says |
-| S7 | 03 | Uptime Kuma first run | Create the admin account; optional notification channel |
-| S8 | 03 | Homepage personalisation | Greeting name, city for weather, bookmarks; optional keys for live widgets |
-| S9 | 04 | LLM providers | Add API keys or run the provider login the agent shows |
-| S10 | 04 | Chat platform | Create the Discord or Telegram bot, provide the token and your user ID |
-| S11 | 05 | Brain git backup | Create a private repo, add the server's deploy key, give the repo URL |
-| S12 | 05 | Client devices | Install Syncthing and Obsidian, share the device ID, accept folders |
-| S13 | 05 | First fill | Paste the self-report prompt into your other AIs, save the answers to `inbox/` |
-| S14 | 99 | Sign-off | Read the final report |
+| S7 | 03 | Homepage personalisation | Greeting name, city for weather, bookmarks; optional keys for live widgets |
+| S8 | 04 | LLM providers | Add API keys or run the provider login the agent shows |
+| S9 | 04 | Chat platform | Create the Discord or Telegram bot, provide the token and your user ID |
+| S10 | 05 | Brain git backup | Create a private repo, add the server's deploy key, give the repo URL |
+| S11 | 05 | Client devices | Install Syncthing and Obsidian, share the device ID, accept folders |
+| S12 | 05 | First fill | Paste the self-report prompt into your other AIs, save the answers to `inbox/` |
+| S13 | 99 | Sign-off | Read the final report |
 
 ## Security in short
 

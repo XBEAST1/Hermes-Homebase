@@ -10,3 +10,5 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - README, MIT license, security policy.
 - Phase 02 (Docker Engine from Docker's apt repo, container log limits, Arcane 3) and the monitoring compose template with Arcane, which can edit and redeploy `~/monitoring` and `~/homepage`.
 - Troubleshooting guide, starting with the ghcr.io "denied" pull error.
+- Phase 03 (Beszel hub and agent, Dozzle, healthchecks for each) and the Homepage template: compose with a read-only socket proxy, settings, services with example cards for each status type, widgets, bookmarks, optional Arcane live widget.
+- Optional Uptime Kuma template for phase 06.

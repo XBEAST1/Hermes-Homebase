@@ -1,0 +1,42 @@
+# Hermes Homebase: Homepage start page, lives at ~/homepage/compose.yaml
+# Docs: https://gethomepage.dev/installation/docker/
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2
+    container_name: homepage
+    restart: unless-stopped
+    # Host network so status checks can reach services that listen on 127.0.0.1 only (Hermes).
+    # HOSTNAME makes it listen on the Tailscale address only (not the LAN).
+    network_mode: host
+    environment:
+      HOSTNAME: "{{TS_IP}}"
+      PORT: "3000"
+      HOMEPAGE_ALLOWED_HOSTS: "{{TS_HOST}},{{TS_IP}}:3000"
+      PUID: "{{UID}}"
+      PGID: "{{GID}}"
+    # Optional HOMEPAGE_VAR_* secrets for live widgets (API keys); referenced in YAML as {{HOMEPAGE_VAR_NAME}}
+    env_file:
+      - path: .env
+        required: false
+    # The image's own healthcheck probes 127.0.0.1, where nothing listens; probe the Tailscale address instead.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 --spider -Y off http://{{TS_IP}}:3000/api/healthcheck || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./config:/app/config
+    depends_on: [dockerproxy]
+
+  # Read-only Docker API limited to container listing and status, so Homepage never touches the raw socket.
+  # Docs: https://github.com/Tecnativa/docker-socket-proxy
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: homepage-dockerproxy
+    restart: unless-stopped
+    ports: ["127.0.0.1:2375:2375"]
+    environment:
+      CONTAINERS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

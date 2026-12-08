@@ -1,0 +1,5 @@
+# Docs: https://gethomepage.dev/configs/docker/
+# Container status through the read-only socket proxy in compose.yaml.
+local:
+  host: 127.0.0.1
+  port: 2375
