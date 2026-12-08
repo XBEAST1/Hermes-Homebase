@@ -1,0 +1,21 @@
+# Hermes Homebase: keeps the scoped SSHFS mounts up (phase 06).
+# Install: copy to ~/.config/systemd/user/, then
+#   systemctl --user daemon-reload && systemctl --user enable --now remote-mount
+[Unit]
+Description=Scoped SSHFS mounts of folders from another computer over Tailscale
+After=network-online.target
+Wants=network-online.target
+# Retry forever: the other computer may be asleep or away for hours.
+StartLimitIntervalSec=0
+
+[Service]
+Type=forking
+ExecStart=%h/remote-mount.sh
+# Unmount every scoped mount under the mount root
+# ($$ is systemd's escape for a literal $; the loop handles folder names with spaces)
+ExecStop=/bin/bash -c 'for m in %h/{{MOUNT_ROOT}}/*/; do mountpoint -q "$$m" && fusermount3 -u "$$m"; done; true'
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
