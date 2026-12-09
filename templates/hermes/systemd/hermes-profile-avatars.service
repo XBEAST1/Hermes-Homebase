@@ -1,0 +1,7 @@
+[Unit]
+Description=Give new Hermes profiles an avatar from the Hermes Homebase set
+
+[Service]
+Type=oneshot
+# Two passes, 15 s and 60 s after a change, so a profile being created is complete before it gets its picture.
+ExecStart=/usr/bin/python3 %h/.hermes/scripts/profile_avatars.py --wait 15,45

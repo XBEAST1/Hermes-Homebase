@@ -195,7 +195,23 @@ ls ~/.hermes/state-snapshots/                       # a <timestamp>-daily folder
 
 Snapshots are mode 600 and stay on this machine; Hermes keeps the newest 20 (about 70 MB each on a busy install). They protect against a broken config or a bad update, not against a dead disk. Restore commands: https://hermes-agent.nousresearch.com/docs/reference/cli-commands#hermes-backup
 
-### 4.9 Profiles (tell the user, do not set up)
+### 4.9 Avatars
+
+Every Hermes profile gets its own picture from the Homebase avatar set (`templates/hermes/avatars/`): the same hooded figure in seven colours. The main agent wears teal; each profile created later, by the user, by an agent or in the Desktop app, gets the next free colour (blue, amber, purple, sepia, slate, grey), automatically, within a minute. A profile keeps its picture when renamed, and the user can still pick another one in the Desktop app; a deleted profile frees its colour. From the eighth profile on, Hermes' generated faces are used.
+
+```
+mkdir -p ~/.hermes/avatars ~/.hermes/scripts ~/.config/systemd/user
+cp ~/.hermes-homebase/repo/templates/hermes/avatars/*.png ~/.hermes/avatars/
+install -m 700 ~/.hermes-homebase/repo/templates/hermes/profile_avatars.py ~/.hermes/scripts/
+cp ~/.hermes-homebase/repo/templates/hermes/systemd/hermes-profile-avatars.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now hermes-profile-avatars.path
+python3 ~/.hermes/scripts/profile_avatars.py          # prints: default: 01-teal.png
+```
+
+`~/.hermes/avatars/assigned.json` records which profile has which colour. Tell the user they can replace the pictures in `~/.hermes/avatars/` with their own (PNG, square) before creating profiles.
+
+### 4.10 Profiles (tell the user, do not set up)
 
 v1 uses the single `default` profile. Mention in your report that the user can later add separate personas, each with its own config, memory and skills, for example a coding agent:
 
@@ -203,6 +219,8 @@ v1 uses the single `default` profile. Mention in your report that the user can l
 hermes profile create coder --clone     # copies config, keys and skills, not chat history
 coder chat                               # use it from the terminal
 ```
+
+It gets the next avatar colour on its own (4.9).
 
 Cloned profiles leave out bot tokens and allowlists. The single gateway serves every profile. If the brain (phase 05) is installed, a new profile needs the brain wiring from phase 05 step 5.3 too; the steps are in [phase 05, "More profiles"](05-brain.md#more-profiles). Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
 
@@ -220,6 +238,7 @@ Cloned profiles leave out bot tokens and allowlists. The single gateway serves e
 | Web chat local | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:9120/` | `302` to `/login` (sign-in gate on) |
 | HTTPS route | `tailscale serve status` | 8448 proxies to `http://127.0.0.1:9120` |
 | Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
+| Avatars | `systemctl --user is-active hermes-profile-avatars.path`; `jq -r .default ~/.hermes/avatars/assigned.json` | `active`; `01-teal.png` |
 | Secrets file | `stat -c %a ~/.hermes/.env` | `600` |
 | Chat (user) | user sends "hi" to the bot in a DM | a reply within a minute |
 | Stranger blocked | `grep -c '^DISCORD_ALLOWED_USERS=.\+' ~/.hermes/.env` | `1` |

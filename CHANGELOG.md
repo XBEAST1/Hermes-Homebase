@@ -19,6 +19,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Phase 05 matches the reference brain in full: the four Obsidian community plugins, hotkeys and appearance, 30-day versioning on server and devices, low reasoning effort for the agent jobs, first-fill reports kept in `raw/self-reports/` and `raw/notes/`, a private-repo check before the first push, job test runs with checks of their effects, sync tests in both directions, a demo for other AIs, and setup for more Hermes profiles.
 - Hermes Desktop app connection to the server's web chat (phase 04).
 - Beautitab in Obsidian shows the Homebase background ("Cold Lonely Road") by default (phase 05).
+- Profile avatars (phase 04): the main agent and every profile created later get the next colour of the Homebase avatar set, automatically.
 - Optional zsh terminal (phase 06): Oh My Zsh, a Starship prompt with the Debian logo, zoxide, fzf, eza, autosuggestions and syntax highlighting, with templates in `templates/terminal/`.
 
 ### Changed

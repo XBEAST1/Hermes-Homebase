@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for new Hermes profiles
+
+[Path]
+PathChanged=%h/.hermes/profiles
+MakeDirectory=yes
+
+[Install]
+WantedBy=default.target
