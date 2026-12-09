@@ -43,6 +43,10 @@ Warnings (⚠) about optional features, logins you did not choose, or npm audit 
 
 Check that your user ID is in the allowlist (`grep -c '^DISCORD_ALLOWED_USERS=.\+' ~/.hermes/.env` prints `1`) and, in server channels, that you @mention the bot or the channel is free-response. Direct messages always work. Discord's "Message Content Intent" must be on in the Developer Portal.
 
+### The Desktop app shows an old avatar
+
+The Desktop app keeps a profile's picture once it has shown it, and does not fetch it again when the file on the server changes. The server side is right if `sha256sum ~/.hermes/assets/avatar.png` (or `~/.hermes/profiles/<name>/assets/avatar.png`) matches the picture in `~/.hermes/avatars/` that `assigned.json` names. To update the app: copy that picture to the computer, then in the Desktop app open the agent's settings, choose the avatar, Upload, and pick the file. New profiles are not affected: their first picture is the one from the set.
+
 ## Phase 05: the brain
 
 ### Syncthing shows "Locally Changed Items" on a device
