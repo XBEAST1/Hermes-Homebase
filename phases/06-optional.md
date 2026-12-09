@@ -123,6 +123,51 @@ Repo and docs: https://github.com/XBEAST1/steadway (install: `docs/deployment.md
   ```
   No status dot: Steadway answers plain probes with 403 by design, so a `siteMonitor` would always show red.
 
+## Terminal: zsh with the Homebase prompt
+
+Makes the server's terminal nicer for the user when they SSH in: zsh with Oh My Zsh, a Starship prompt (Catppuccin colours, the Debian logo, the folder, the git branch, the time), autosuggestions and syntax highlighting, smarter `cd` (zoxide), fuzzy history search (fzf) and `ls` with icons (eza). Hermes is not affected: it runs its commands in bash.
+
+Docs: https://starship.rs, https://github.com/ohmyzsh/ohmyzsh/wiki
+
+1. Install. Everything except Oh My Zsh comes from Debian, so normal updates keep it current. Oh My Zsh is cloned from its repo (never run its piped installer):
+   ```
+   sudo apt-get install -y zsh zsh-autosuggestions zsh-syntax-highlighting starship zoxide fzf eza
+   [ -d ~/.oh-my-zsh ] || git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
+   ```
+2. Copy the templates, keeping a backup of an existing `.zshrc`:
+   ```
+   T=~/.hermes-homebase/repo/templates/terminal
+   [ -f ~/.zshrc ] && cp ~/.zshrc ~/.zshrc.before-homebase
+   mkdir -p ~/.config ~/.dotfiles/zsh
+   cp $T/zshrc ~/.zshrc
+   cp $T/starship.toml ~/.config/starship.toml
+   cp $T/dotfiles/zsh/*.zsh ~/.dotfiles/zsh/
+   ```
+   If the old `.zshrc` added something to `PATH` (an installer's line, for example), copy that line into `~/.dotfiles/zsh/exports.zsh`.
+3. Make zsh the login shell and test it:
+   ```
+   sudo chsh -s /usr/bin/zsh {{USER}}
+   zsh -n ~/.zshrc && echo syntax-ok
+   zsh -i -c 'command -v hermes; STARSHIP_SHELL=zsh starship prompt' 2>&1 | tail -2
+   ```
+   The last command prints the path of `hermes` and a prompt line. It must not print a `[WARN]` line: Debian's Starship is older than the newest one, and a setting it does not know switches off part of the prompt.
+4. Stop point:
+   ```
+   ## Your turn
+   The prompt uses icons from a Nerd Font. On the computer you SSH in from:
+   1. Install a Nerd Font, e.g. "JetBrainsMono Nerd Font" from https://www.nerdfonts.com/font-downloads
+      (Mac: brew install --cask font-jetbrains-mono-nerd-font)
+   2. Select it in your terminal app's font settings.
+   3. Open a new SSH session to the server. The prompt starts with the Debian logo.
+   Reply "terminal done", or tell me what you see.
+   ```
+   Without a Nerd Font everything works, but the logo and icons show as empty boxes.
+
+What the user gets, for your report: `ll`/`ls` with icons and git status, `cd` jumps to frequently used folders by part of their name (`cd brain`), Ctrl+R searches history, Ctrl+T finds files, grey suggestions from history (→ to accept), red commands that do not exist, git shortcuts (`gs`, `gp`, `glog`, ...), `dps`/`dcu`/`dcd` for Docker, and `mkcd`, `extract`, `killport`. `rm` asks before deleting. Aliases live in `~/.dotfiles/zsh/aliases.zsh`.
+
+Checks: `getent passwd {{USER}} | cut -d: -f7` is `/usr/bin/zsh`; `zsh -n ~/.zshrc` prints nothing; the prompt test above shows no `[WARN]`; `command -v hermes` works inside zsh.
+Rollback: `sudo chsh -s /bin/bash {{USER}}`, restore `~/.zshrc.before-homebase` if it exists. The packages and `~/.oh-my-zsh` can stay; remove them only if the user asks.
+
 ## Checks
 
 Run the checks listed under each module the user chose. Then update `modules:` and the port plan in the state file.

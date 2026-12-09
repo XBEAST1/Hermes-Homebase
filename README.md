@@ -198,7 +198,7 @@ flowchart LR
 | [03 Monitoring](phases/03-monitoring.md) | agent | Beszel, Dozzle, Homepage |
 | [04 Hermes](phases/04-hermes.md) | agent | Hermes Agent, providers, chat bot, safety |
 | [05 Brain](phases/05-brain.md) | agent | Vault, Syncthing, nightly jobs, git backup |
-| [06 Optional](phases/06-optional.md) | agent | Uptime Kuma, remote folder mounts, more devices, Steadway |
+| [06 Optional](phases/06-optional.md) | agent | Uptime Kuma, remote folder mounts, more devices, Steadway, zsh terminal |
 | [99 Final check](phases/99-final-check.md) | agent | Health report and next steps |
 
 ## What you will be asked

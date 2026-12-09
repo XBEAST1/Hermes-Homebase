@@ -18,6 +18,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - README: how the brain works, with diagrams of the server, the brain's data flow, one day of brain jobs and the setup phases; contact and support.
 - Phase 05 matches the reference brain in full: the four Obsidian community plugins, hotkeys and appearance, 30-day versioning on server and devices, low reasoning effort for the agent jobs, first-fill reports kept in `raw/self-reports/` and `raw/notes/`, a private-repo check before the first push, job test runs with checks of their effects, sync tests in both directions, a demo for other AIs, and setup for more Hermes profiles.
 - Hermes Desktop app connection to the server's web chat (phase 04).
+- Optional zsh terminal (phase 06): Oh My Zsh, a Starship prompt with the Debian logo, zoxide, fzf, eza, autosuggestions and syntax highlighting, with templates in `templates/terminal/`.
 
 ### Fixed
 - Laptops without a detected battery now get lid handling too (phase 01).

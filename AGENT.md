@@ -13,7 +13,7 @@ Repository: https://github.com/XBEAST1/hermes-homebase
 | monitoring | [03-monitoring](phases/03-monitoring.md) | Beszel, Dozzle, Homepage start page |
 | hermes | [04-hermes](phases/04-hermes.md) | Hermes Agent gateway, chat bot, safety settings |
 | brain | [05-brain](phases/05-brain.md) | Obsidian vault kept by Hermes, Syncthing, nightly jobs, git backup |
-| optional | [06-optional](phases/06-optional.md) | Uptime Kuma, remote folder mounts, more devices, Steadway |
+| optional | [06-optional](phases/06-optional.md) | Uptime Kuma, remote folder mounts, more devices, Steadway, zsh terminal |
 | final | [99-final-check](phases/99-final-check.md) | Read-only health check and report |
 
 Phase 00 ([00-install-debian](phases/00-install-debian.md)) is for the human and is already done when you arrive.
