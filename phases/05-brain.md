@@ -410,14 +410,13 @@ It writes one new file into inbox/, and tonight's ingest turns it into pages.
 
 ## More profiles
 
-The digest reads the chats of every Hermes profile by itself. To let a profile created later (phase 04 step 4.10) read the brain too, run for it:
+The digest reads the chats of every Hermes profile by itself. To let a profile created later (phase 04 step 4.10) read the brain too, run for it (it reads and adds inbox notes only, so it does not need the `llm-wiki` skill; only the main agent maintains the wiki):
 
 ```
 N=<profile name>
 hermes -p $N config set WIKI_PATH "$HOME/brain"
 hermes -p $N config set OBSIDIAN_VAULT_PATH "$HOME/brain"
 hermes -p $N config set terminal.env_passthrough '["WIKI_PATH", "OBSIDIAN_VAULT_PATH"]'     # keep its existing entries
-hermes -p $N skills list | grep -q llm-wiki || hermes -p $N skills install official/research/llm-wiki
 ```
 
 The new profile gets its avatar on its own (phase 04 step 4.9). Then append the same memory entry as in 5.3 to `~/.hermes/profiles/$N/memories/MEMORY.md` (with the `§` separator if the file is not empty) and run `hermes gateway restart`.
