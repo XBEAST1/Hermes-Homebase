@@ -23,9 +23,6 @@
       dateStyle: medium
       timeStyle: short
       hour12: true
-- search:
-    provider: duckduckgo
-    target: _blank
 # Weather (optional, phase 03 S7), no API key needed: https://gethomepage.dev/widgets/info/openmeteo/
 # - openmeteo:
 #     label: <city>

@@ -132,7 +132,7 @@ docker logs beszel-agent 2>&1 | tail -5     # expect "SSH connection established
 Homepage, edit `~/homepage/config/` (Homepage reloads YAML on save, no restart):
 
 - `widgets.yaml`: greeting text. Weather: look up the city with `curl -s 'https://geocoding-api.open-meteo.com/v1/search?count=1&name=<city>'`, confirm the match (name, country) with the user if ambiguous, then uncomment the `openmeteo` block with that latitude and longitude.
-- `bookmarks.yaml`: add the user's links as a new group (keep or drop the `Help` group as they prefer).
+- `bookmarks.yaml`: add the user's links as a new group (keep or drop the `Help` group as they prefer). Give each bookmark group a grid entry in the `layout:` of `settings.yaml` (`style: row`, `columns: 3`), as the template does for `Help`.
 - `services.yaml`: if the user saved an Arcane key, uncomment the Arcane `widget:` block, then run `cd ~/homepage && docker compose up -d` (the container reads `.env` only at start).
 - If the user chose not to add an Arcane key, delete `~/homepage/.env` (it holds no value).
 

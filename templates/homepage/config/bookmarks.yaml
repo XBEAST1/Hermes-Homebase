@@ -6,5 +6,5 @@
         - icon: mdi-book-open-variant
           href: https://hermes-agent.nousresearch.com/docs
     - Hermes Homebase:
-        - icon: si-github
+        - icon: mdi-home-variant-outline
           href: https://github.com/XBEAST1/hermes-homebase

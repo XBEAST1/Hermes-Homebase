@@ -29,3 +29,6 @@ layout:
     style: row
     columns: 3
     icon: mdi-rocket-launch-outline
+  Help:
+    style: row
+    columns: 3
