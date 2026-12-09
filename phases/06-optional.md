@@ -98,10 +98,16 @@ Docs: https://github.com/libfuse/sshfs
    systemctl --user daemon-reload && systemctl --user enable --now remote-mount
    ls ~/<mount root>/
    ```
-5. Tell the user: files under `~/<mount root>/` are the real files on their computer; Hermes edits them in place. When that computer sleeps, the folders are empty until it wakes up (the service retries every 30 seconds). Remove a folder from the list in `~/remote-mount.sh` and restart the service to stop sharing it.
+5. Install the `remote-file-access` skill, so Hermes knows how to work through the mounts (and how to recover a dropped one), and runs git on the other computer instead of the server:
+   ```
+   mkdir -p ~/.hermes/skills/autonomous-ai-agents
+   cp -r ~/.hermes-homebase/repo/templates/hermes/skills/remote-file-access ~/.hermes/skills/autonomous-ai-agents/
+   ```
+   In its `scripts/remote-git.sh`, fill `WS_USER` and `WS_HOST` with the user name and Tailscale IP from step 2.
+6. Tell the user: files under `~/<mount root>/` are the real files on their computer; Hermes edits them in place. When that computer sleeps, the folders are empty until it wakes up (the service retries every 30 seconds). Remove a folder from the list in `~/remote-mount.sh` and restart the service to stop sharing it.
 
 Checks: `systemctl --user is-active remote-mount` is `active`; `findmnt -t fuse.sshfs` lists exactly the chosen folders; `ls` of a mounted folder shows the user's files.
-Rollback: `systemctl --user disable --now remote-mount`, delete the two files, and ask the user to remove the key line from `authorized_keys` on their computer.
+Rollback: `systemctl --user disable --now remote-mount`, delete the two files and `~/.hermes/skills/autonomous-ai-agents/remote-file-access`, and ask the user to remove the key line from `authorized_keys` on their computer.
 
 ## More brain devices
 

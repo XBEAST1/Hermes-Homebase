@@ -19,6 +19,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Phase 05 matches the reference brain in full: the four Obsidian community plugins, hotkeys and appearance, 30-day versioning on server and devices, low reasoning effort for the agent jobs, first-fill reports kept in `raw/self-reports/` and `raw/notes/`, a private-repo check before the first push, job test runs with checks of their effects, sync tests in both directions, a demo for other AIs, and setup for more Hermes profiles.
 - Hermes Desktop app connection to the server's web chat (phase 04).
 - Beautitab in Obsidian shows the Homebase background ("Cold Lonely Road") by default (phase 05).
+- Homebase skills (phase 04): `homelab-services` and `linux-host-health`; `remote-file-access` with the optional remote mounts (phase 06).
 - Profile avatars (phase 04): the main agent and every profile created later get the next colour of the Homebase avatar set, automatically.
 - Checkpoints and the Memory Wiki plugin on by default; /voice, /goal and connectors in the setup report (phase 04).
 - Optional Agent Reach, yt-dlp and agent importers (phase 06).

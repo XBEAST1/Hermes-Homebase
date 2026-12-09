@@ -221,6 +221,21 @@ python3 ~/.hermes/scripts/profile_avatars.py          # prints: default: 01-teal
 
 `~/.hermes/avatars/assigned.json` records which profile has which colour. Tell the user they can replace the pictures in `~/.hermes/avatars/` with their own (PNG, square) before creating profiles.
 
+### 4.9a Homebase skills
+
+Two skills that teach Hermes how this server is built, so it can look after it later:
+
+- `homelab-services`: add, change or remove an app the Homebase way (one compose stack per app, bound to the Tailscale IP, published with `tailscale serve`, a Homepage card, checked from another device).
+- `linux-host-health`: a read-only health survey of the server and a confirm-gated cleanup of leftover files, images and packages.
+
+```
+mkdir -p ~/.hermes/skills/software-development
+cp -r ~/.hermes-homebase/repo/templates/hermes/skills/homelab-services ~/.hermes-homebase/repo/templates/hermes/skills/linux-host-health ~/.hermes/skills/software-development/
+hermes skills list | grep -E 'homelab-services|linux-host-health'      # both listed
+```
+
+Profiles created later with `--clone` copy them.
+
 ### 4.10 Profiles (tell the user, do not set up)
 
 v1 uses the single `default` profile. Mention in your report that the user can later add separate personas, each with its own config, memory and skills, for example a coding agent:
@@ -247,6 +262,7 @@ Cloned profiles leave out bot tokens and allowlists. The single gateway serves e
 | Linger | `loginctl show-user "$USER" -p Linger` | `Linger=yes` |
 | Web chat local | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:9120/` | `302` to `/login` (sign-in gate on) |
 | HTTPS route | `tailscale serve status` | 8448 proxies to `http://127.0.0.1:9120` |
+| Homebase skills | `hermes skills list \| grep -cE 'homelab-services\|linux-host-health'` | `2` |
 | Checkpoints, Memory Wiki | `hermes config get checkpoints.enabled`; `hermes plugins list \| grep memory-wiki` | `true`; `enabled` |
 | Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
 | Avatars | `systemctl --user is-active hermes-profile-avatars.path`; `jq -r .default ~/.hermes/avatars/assigned.json` | `active`; `01-teal.png` |
