@@ -23,7 +23,7 @@
       dateStyle: medium
       timeStyle: short
       hour12: true
-# Weather (optional, phase 03 S7), no API key needed: https://gethomepage.dev/widgets/info/openmeteo/
+# Weather (phase 03 S7 fills in the city and uncomments it), no API key needed: https://gethomepage.dev/widgets/info/openmeteo/
 # - openmeteo:
 #     label: <city>
 #     latitude: <lat>

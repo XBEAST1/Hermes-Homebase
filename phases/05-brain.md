@@ -93,6 +93,19 @@ ls $P/*/main.js
 for d in $P/*/; do jq -r '.id + " " + .version' "$d/manifest.json"; done
 ```
 
+Beautitab settings, with the Homebase background ("Cold Lonely Road") built in, so new tabs show it on every device, offline too:
+
+```
+python3 - <<'EOF'
+import base64, json, pathlib
+t = pathlib.Path.home() / ".hermes-homebase/repo/templates/obsidian/beautitab"
+d = json.loads((t / "data.json").read_text())
+d["localBackgrounds"] = ["data:image/jpeg;base64," + base64.b64encode((t / "cold-lonely-road.jpg").read_bytes()).decode()]
+(pathlib.Path.home() / "brain/.obsidian/plugins/beautitab/data.json").write_text(json.dumps(d))
+EOF
+jq -r '.backgroundTheme, (.localBackgrounds | length)' ~/brain/.obsidian/plugins/beautitab/data.json     # local, 1
+```
+
 `ls` must list four `main.js` files, and the last command prints the four ids with those versions. If a download fails, tell the user which plugin is missing and continue; the vault works without it. (The block has no pipe after `curl` on purpose: Hermes' deny list from phase 04 blocks commands that look like a piped installer.)
 
 What the files and folders are, for your report:
@@ -103,7 +116,7 @@ What the files and folders are, for your report:
 - `entities/`: projects, people, organizations, tools. `concepts/`: topics, plus `work-activity.md`, the dated log of the owner's work. `comparisons/`: side-by-side analyses. `queries/`: saved answers worth keeping.
 - `inbox/`: new notes waiting for the nightly ingest. `raw/`: original sources, never edited (`raw/YYYY/MM/` for processed inbox notes, `raw/self-reports/` and `raw/notes/` for first-fill reports). `_archive/`: superseded pages. `_meta/`: setup notes, not part of the wiki.
 - Page files use lowercase names with hyphens, carry the frontmatter from `SCHEMA.md`, and link to at least 2 other pages with `[[wikilinks]]`.
-- `.obsidian/`: reading mode by default, graph colours by tag, bookmarks for Index, Me and Work activity, hotkeys (Alt+1 to Alt+6 for headings, Ctrl/Cmd+R to switch between reading and editing), template dates as DD-MM-YYYY, daily notes off, and the four plugins: Beautitab (a start page for new tabs), Paste URL into selection, Various Complements (autocomplete) and UNITADE.md (opens other file types). The owner can change settings in Obsidian; changes sync to every device.
+- `.obsidian/`: reading mode by default, graph colours by tag, bookmarks for Index, Me and Work activity, hotkeys (Alt+1 to Alt+6 for headings, Ctrl/Cmd+R to switch between reading and editing), template dates as DD-MM-YYYY, daily notes off, and the four plugins: Beautitab (a start page for new tabs, with the Homebase background), Paste URL into selection, Various Complements (autocomplete) and UNITADE.md (opens other file types). The owner can change settings in Obsidian; changes sync to every device.
 
 ### 5.3 Hermes wiring
 
@@ -286,7 +299,7 @@ On each device, in Syncthing:
       Save.
    On a phone, use the same structure inside the folder the app offers.
 3. When all three say "Up to Date": open Obsidian > Open folder as vault > choose ~/Brain.
-4. In Obsidian: Settings > Community plugins > "Turn on community plugins". The four plugins are already there; check that each one's toggle is on. Optional: in Settings > Beautitab, pick your own background and greeting.
+4. In Obsidian: Settings > Community plugins > "Turn on community plugins". The four plugins are already there; check that each one's toggle is on. New tabs show the Homebase background; to use your own picture or greeting, see Settings > Beautitab.
 5. Test: in Obsidian create a note inside the "inbox" folder, e.g. "test from <device>", type a line, and reply "devices done".
 ```
 

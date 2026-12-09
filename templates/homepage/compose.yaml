@@ -14,7 +14,7 @@ services:
       HOMEPAGE_ALLOWED_HOSTS: "{{TS_HOST}},{{TS_IP}}:3000"
       PUID: "{{UID}}"
       PGID: "{{GID}}"
-    # Optional HOMEPAGE_VAR_* secrets for live widgets (API keys); referenced in YAML as {{HOMEPAGE_VAR_NAME}}
+    # Optional HOMEPAGE_VAR_* secrets for widgets that need an API key; referenced in YAML as {{HOMEPAGE_VAR_NAME}}
     env_file:
       - path: .env
         required: false

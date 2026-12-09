@@ -125,7 +125,7 @@ Note: Debian reads the first value it finds for each option, and files in `sshd_
 
 ### 1.7 Compressed swap (zram)
 
-Only if total RAM is 16 GB or less (`free -g`).
+On every machine: it keeps the server responsive when memory runs short, and costs nothing while memory is free.
 
 ```
 sudo apt-get -y install systemd-zram-generator
@@ -143,9 +143,7 @@ An existing disk swap partition stays as a lower-priority fallback; do not remov
 
 ### 1.8 Laptop servers
 
-Skip if step 1.1 found the machine is not a laptop.
-
-Ignore the lid so the laptop keeps running when closed:
+On every machine. It keeps a laptop running when its lid is closed and does nothing on a machine without a lid, so a laptop the detection in 1.1 missed is covered too:
 
 ```
 sudo mkdir -p /etc/systemd/logind.conf.d
@@ -225,8 +223,8 @@ Docs: https://tailscale.com/kb/1031/install-linux, https://tailscale.com/kb/1081
 | SSH hardened | `sudo sshd -T \| grep -E '^(passwordauthentication\|kbdinteractiveauthentication\|permitrootlogin) '` | all three `no` |
 | Key login | from the agent's machine: `ssh -o BatchMode=yes <user>@<ip> true && echo ok` | `ok` |
 | Password refused | the second command in step 1.6 | only `publickey` listed |
-| zram (RAM ≤ 16 GB) | `swapon --show` | `/dev/zram0` with priority 100 |
-| Lid (laptops) | `systemd-analyze cat-config systemd/logind.conf \| grep HandleLidSwitch=` | `ignore` |
+| zram | `swapon --show` | `/dev/zram0` with priority 100 |
+| Lid | `systemd-analyze cat-config systemd/logind.conf \| grep HandleLidSwitch=` | `ignore` |
 | Tailscale up | `tailscale status --json \| jq -r .BackendState` | `Running` |
 | Tailscale address | `tailscale ip -4` | a `100.x.y.z` address |
 | MagicDNS name | `tailscale status --json \| jq -r .Self.DNSName` | ends in `.ts.net.` |

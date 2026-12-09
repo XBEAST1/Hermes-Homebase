@@ -105,17 +105,8 @@ What to do (your computer must be logged in to Tailscale):
 Then reply with:
 - The Beszel public key (safe to paste: it is a public key, not a password).
 - The name Homepage should greet you with.
-- Your city, if you want a weather widget (optional).
+- Your city, for the weather on Homepage (or "no weather").
 - Links you want on Homepage, as name and URL (optional).
-- Optional live numbers on Homepage, Arcane container counts: in Arcane, System > API Keys > Create API Key with permissions containers:list, images:list, image-updates:list. Then run on your computer:
-    ssh -t <user>@{{TS_IP}} nano ~/homepage/.env
-    and paste the key after HOMEPAGE_VAR_ARCANE_KEY= (save with Ctrl+O, Enter, Ctrl+X). Reply "arcane key saved". Do not paste the key here.
-```
-
-Before stopping, prepare the file for the Arcane key so the user only pastes:
-
-```
-install -m 600 ~/.hermes-homebase/repo/templates/homepage/.env.example ~/homepage/.env
 ```
 
 ### 3.5 After the reply
@@ -131,10 +122,8 @@ docker logs beszel-agent 2>&1 | tail -5     # expect "SSH connection established
 
 Homepage, edit `~/homepage/config/` (Homepage reloads YAML on save, no restart):
 
-- `widgets.yaml`: greeting text. Weather: look up the city with `curl -s 'https://geocoding-api.open-meteo.com/v1/search?count=1&name=<city>'`, confirm the match (name, country) with the user if ambiguous, then uncomment the `openmeteo` block with that latitude and longitude.
+- `widgets.yaml`: greeting text. Weather: look up the city with `curl -s 'https://geocoding-api.open-meteo.com/v1/search?count=1&name=<city>'`, confirm the match (name, country) with the user if ambiguous, then uncomment the `openmeteo` block with that city, latitude and longitude. The weather is on by default; leave the block commented only if the user said "no weather".
 - `bookmarks.yaml`: add the user's links as a new group (keep or drop the `Help` group as they prefer). Give each bookmark group a grid entry in the `layout:` of `settings.yaml` (`style: row`, `columns: 3`), as the template does for `Help`.
-- `services.yaml`: if the user saved an Arcane key, uncomment the Arcane `widget:` block, then run `cd ~/homepage && docker compose up -d` (the container reads `.env` only at start).
-- If the user chose not to add an Arcane key, delete `~/homepage/.env` (it holds no value).
 
 Record the non-secret answers (greeting name, city) in the state file.
 

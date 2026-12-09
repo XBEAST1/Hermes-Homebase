@@ -13,7 +13,7 @@ What this setup protects, how, and what it does not.
 
 - SSH accepts keys only; root cannot log in.
 - The passwordless sudo rule from phase 00 is removed in phase 99 (recommended).
-- Secrets live in `.env` files with mode `600`: `~/monitoring/.env`, `~/homepage/.env`, `~/.hermes/.env`. Never in YAML, git or chat. Templates list variable names only (`.env.example`).
+- Secrets live in `.env` files with mode `600`: `~/monitoring/.env`, `~/.hermes/.env`. Never in YAML, git or chat. Templates list variable names only (`.env.example`).
 - Passwords and API keys are typed by you into the server (Hermes' own prompts, `nano` over SSH), not pasted into an AI chat. If a secret lands in a chat anyway, rotate it.
 - Arcane, Beszel, Uptime Kuma and the Hermes web chat each have their own login. Dozzle has none: everyone in your tailnet can read container logs. Fine for a personal tailnet; reconsider before sharing the tailnet.
 

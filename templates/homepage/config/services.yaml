@@ -11,13 +11,6 @@
         description: Docker containers and stacks
         server: local
         container: arcane
-        # Live counts (phase 03, S7): create an Arcane API key, put it in ~/homepage/.env, then uncomment.
-        # widget:
-        #   type: arcane
-        #   url: http://{{TS_IP}}:3552
-        #   env: 0
-        #   version: 2
-        #   key: "{{HOMEPAGE_VAR_ARCANE_KEY}}"
     - Beszel:
         icon: sh-beszel
         href: https://{{TS_HOST}}:8444

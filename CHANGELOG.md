@@ -10,7 +10,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - README, MIT license, security policy.
 - Phase 02 (Docker Engine from Docker's apt repo, container log limits, Arcane 3) and the monitoring compose template with Arcane, which can edit and redeploy `~/monitoring` and `~/homepage`.
 - Troubleshooting guide, starting with the ghcr.io "denied" pull error.
-- Phase 03 (Beszel hub and agent, Dozzle, healthchecks for each) and the Homepage template: compose with a read-only socket proxy, settings, services with example cards for each status type, widgets, bookmarks, optional Arcane live widget.
+- Phase 03 (Beszel hub and agent, Dozzle, healthchecks for each) and the Homepage template: compose with a read-only socket proxy, settings, services with example cards for each status type, widgets with the weather, bookmarks.
 - Optional Uptime Kuma template for phase 06.
 - Phase 04 (Hermes Agent: install, providers with fallbacks, gateway service, Discord by default, web chat on the tailnet, smart approvals with a deny list, daily state snapshots) with the Hermes settings script, `.env` reference and backup timer.
 - Phase 05 (the brain, also usable on its own): vault templates, Obsidian settings, Syncthing over Tailscale, the four nightly jobs with their scripts and prompts, private git backup with a deploy key, and the self-report prompt for the first fill.
@@ -18,7 +18,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - README: how the brain works, with diagrams of the server, the brain's data flow, one day of brain jobs and the setup phases; contact and support.
 - Phase 05 matches the reference brain in full: the four Obsidian community plugins, hotkeys and appearance, 30-day versioning on server and devices, low reasoning effort for the agent jobs, first-fill reports kept in `raw/self-reports/` and `raw/notes/`, a private-repo check before the first push, job test runs with checks of their effects, sync tests in both directions, a demo for other AIs, and setup for more Hermes profiles.
 - Hermes Desktop app connection to the server's web chat (phase 04).
+- Beautitab in Obsidian shows the Homebase background ("Cold Lonely Road") by default (phase 05).
 - Optional zsh terminal (phase 06): Oh My Zsh, a Starship prompt with the Debian logo, zoxide, fzf, eza, autosuggestions and syntax highlighting, with templates in `templates/terminal/`.
+
+### Changed
+- Compressed swap (zram) and lid handling now apply to every machine (phase 01).
+- The weather widget is on by default; the Arcane live-count widget is gone (phase 03).
 
 ### Fixed
 - Laptops without a detected battery now get lid handling too (phase 01).

@@ -80,7 +80,7 @@ Write `~/.hermes-homebase/final-report.md` (mode 600) and show it to the user. K
 5. Updates: see docs/updating.md. Once a month is enough.
 
 ## Where things are
-Settings and secrets: ~/monitoring/.env, ~/homepage/.env, ~/.hermes/.env (never share these files).
+Settings and secrets: ~/monitoring/.env, ~/.hermes/.env (never share these files).
 Setup log for future agents: ~/.hermes-homebase/state.md
 ```
 
