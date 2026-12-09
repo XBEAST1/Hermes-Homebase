@@ -58,10 +58,13 @@ tailscale serve --bg --https=8445 http://{{TS_IP}}:8081
 ### 3.3 Homepage
 
 ```
-mkdir -p ~/homepage/config
+mkdir -p ~/homepage/config ~/homepage/images
 cp ~/.hermes-homebase/repo/templates/homepage/compose.yaml ~/homepage/
 cp ~/.hermes-homebase/repo/templates/homepage/config/* ~/homepage/config/
+cp ~/.hermes-homebase/repo/templates/homepage/images/* ~/homepage/images/
 ```
+
+The background is "XBEAST Nocturne" (`~/homepage/images/xbeast-nocturne.jpg`). To use your own picture, put it in `~/homepage/images/`, set `background.image` in `settings.yaml` to `/images/<file name>`, and run `docker restart homepage`: Homepage only serves files that were there when it started.
 
 Fill the placeholders in `~/homepage/compose.yaml` and `~/homepage/config/*.yaml`: `{{TS_IP}}`, `{{TS_HOST}}`, `{{UID}}`, `{{GID}}`, `{{HOSTNAME}}`, `{{TZ}}`, and `{{USER_NAME}}` (use the Linux username for now; S7 asks for the real greeting name). Leave every `{{HOMEPAGE_VAR_...}}` untouched: Homepage fills those itself from `~/homepage/.env`.
 

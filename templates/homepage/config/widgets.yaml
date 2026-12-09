@@ -8,11 +8,15 @@
     memory: true
     cputemp: true
     uptime: true
+    network: true
+    expanded: true
     units: metric
-    refresh: 3000
+    refresh: 1000
 - resources:
     label: Storage
     disk: /
+    expanded: true
+    refresh: 1000
 - datetime:
     text_size: l
     format:

@@ -26,6 +26,7 @@ services:
       retries: 3
     volumes:
       - ./config:/app/config
+      - ./images:/app/public/images:ro
     depends_on: [dockerproxy]
 
   # Read-only Docker API limited to container listing and status, so Homepage never touches the raw socket.
