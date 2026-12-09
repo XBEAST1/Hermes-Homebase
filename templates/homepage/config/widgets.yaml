@@ -9,13 +9,9 @@
     cputemp: true
     uptime: true
     network: true
-    expanded: true
-    units: metric
-    refresh: 1000
-- resources:
-    label: Storage
     disk: /
     expanded: true
+    units: metric
     refresh: 1000
 - datetime:
     text_size: l
