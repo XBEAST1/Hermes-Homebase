@@ -84,6 +84,8 @@ Fill `{{TS_HOST}}` in the copy, read it, then `sh ~/.hermes-homebase/tmp/setting
 - `security.allow_private_urls: true`, so Hermes can open services on this server and the tailnet.
 - `gateway.allow_all_users: false`: only allowlisted chat users get answers.
 - The web chat (`webapp`), published in 4.6.
+- `checkpoints.enabled: true`: Hermes snapshots files before it changes them. `/rollback` lists the snapshots and restores any file; `/rewind` only rewinds the chat. Off by default in Hermes.
+- The official Memory Wiki plugin: a dashboard tab (and Desktop page) with browsable pages built from the chats and the memory files.
 
 MCP servers added later must get `trust: untrusted` unless the user wrote them; every tool call from an untrusted server then needs approval. Tell the user this in your report.
 
@@ -180,6 +182,14 @@ If the user sends voice messages from their phone, Hermes can transcribe them. A
 
 Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/voice-mode
 
+### 4.7a Features to mention (no setup)
+
+Put these in the final report, they need nothing installed:
+
+- `/voice on`: every voice note gets a voice note back; `/voice tts`: every reply is spoken.
+- `/goal draft <job>`: Hermes writes what "done" means, then keeps working until a second model confirms it (20 rounds at most). `/goal status` and `/goal pause` check or stop it.
+- `hermes connectors`: connect app accounts (Gmail, Notion, GitHub and more) through Nous Portal; `hermes connectors list` shows what is available. Needs a Nous Portal account.
+
 ### 4.8 Daily state backup
 
 Hermes snapshots its state before every update, but not on a schedule. Add a daily snapshot (config, `.env`, `auth.json`, cron jobs, sessions database) at 04:00:
@@ -237,6 +247,7 @@ Cloned profiles leave out bot tokens and allowlists. The single gateway serves e
 | Linger | `loginctl show-user "$USER" -p Linger` | `Linger=yes` |
 | Web chat local | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:9120/` | `302` to `/login` (sign-in gate on) |
 | HTTPS route | `tailscale serve status` | 8448 proxies to `http://127.0.0.1:9120` |
+| Checkpoints, Memory Wiki | `hermes config get checkpoints.enabled`; `hermes plugins list \| grep memory-wiki` | `true`; `enabled` |
 | Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
 | Avatars | `systemctl --user is-active hermes-profile-avatars.path`; `jq -r .default ~/.hermes/avatars/assigned.json` | `active`; `01-teal.png` |
 | Secrets file | `stat -c %a ~/.hermes/.env` | `600` |

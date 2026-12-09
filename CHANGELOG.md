@@ -20,6 +20,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Hermes Desktop app connection to the server's web chat (phase 04).
 - Beautitab in Obsidian shows the Homebase background ("Cold Lonely Road") by default (phase 05).
 - Profile avatars (phase 04): the main agent and every profile created later get the next colour of the Homebase avatar set, automatically.
+- Checkpoints and the Memory Wiki plugin on by default; /voice, /goal and connectors in the setup report (phase 04).
+- Optional Agent Reach, yt-dlp and agent importers (phase 06).
 - Optional zsh terminal (phase 06): Oh My Zsh, a Starship prompt with the Debian logo, zoxide, fzf, eza, autosuggestions and syntax highlighting, with templates in `templates/terminal/`.
 
 ### Changed

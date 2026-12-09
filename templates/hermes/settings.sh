@@ -22,4 +22,10 @@ hermes config set gateway.allow_all_users false
 hermes config set webapp.enabled true
 hermes config set webapp.public_url https://{{TS_HOST}}:8448
 
+# Checkpoints: a snapshot before Hermes changes files, so /rollback can put any file back.
+hermes config set checkpoints.enabled true
+
+# Memory Wiki: browsable pages of what Hermes knows, in the dashboard and the Desktop app.
+hermes plugins install memory-wiki --enable
+
 hermes config check >/dev/null && echo "Hermes settings applied"

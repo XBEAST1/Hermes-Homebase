@@ -123,6 +123,37 @@ Repo and docs: https://github.com/XBEAST1/steadway (install: `docs/deployment.md
   ```
   No status dot: Steadway answers plain probes with 403 by design, so a `siteMonitor` would always show red.
 
+## Agent Reach: read X, Reddit, GitHub and any page
+
+Lets Hermes read real posts and comments instead of search snippets. Both tools below install with `uv`, which the Hermes installer already put in `~/.local/bin`.
+
+```
+uv tool install agent-reach     # or follow github.com/Panniantong/Agent-Reach
+agent-reach doctor
+```
+
+Report which platforms `doctor` shows as working. X and Reddit need a login and rate-limit bots: tell the user to use a spare account, never their main one.
+
+## yt-dlp: video and audio from YouTube and other sites
+
+Hermes uses it to fetch transcripts and audio.
+
+```
+uv tool install yt-dlp
+yt-dlp --version
+```
+
+## Agent importers: bring history from other agents
+
+Imports history from OpenClaw, Claude Code, Codex or Cursor into Hermes.
+
+```
+hermes plugins install agent-importers --enable
+hermes import-agent --help
+```
+
+The user picks what to import; do not import on your own.
+
 ## Terminal: zsh with the Homebase prompt
 
 Makes the server's terminal nicer for the user when they SSH in: zsh with Oh My Zsh, a Starship prompt (Catppuccin colours, the Debian logo, the folder, the git branch, the time), autosuggestions and syntax highlighting, smarter `cd` (zoxide), fuzzy history search (fzf) and `ls` with icons (eza). Hermes is not affected: it runs its commands in bash.
