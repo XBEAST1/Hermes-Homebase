@@ -21,12 +21,17 @@ n=$(apt list --upgradable 2>/dev/null | grep -c upgradable); [ "$n" -eq 0 ] && s
 [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = yes ] && say PASS "linger" "user services run without login" || say FAIL "linger" "off: sudo loginctl enable-linger $USER"
 
 echo "== Access"
+# sshd lists the login methods it still accepts; this needs no sudo
+m=$(ssh -v -o PubkeyAuthentication=no -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 127.0.0.1 true 2>&1 | grep -m1 'Authentications that can continue' | sed 's/.*continue: //' | tr -d '\r')
+case "$m" in
+  "") say WARN "ssh" "could not ask sshd on 127.0.0.1" ;;
+  *password*|*keyboard-interactive*) say FAIL "ssh" "password login is on ($m): phase 01 step 1.6" ;;
+  *) say PASS "ssh" "keys only ($m)" ;;
+esac
 if sudo -n true 2>/dev/null; then
-  s=$(sudo -n sshd -T 2>/dev/null | grep -E '^(passwordauthentication|permitrootlogin) ' | xargs)
-  echo "$s" | grep -q 'passwordauthentication no' && echo "$s" | grep -q 'permitrootlogin no' && say PASS "ssh" "keys only, no root" || say FAIL "ssh" "$s"
+  s=$(sudo -n sshd -T 2>/dev/null | grep -E '^permitrootlogin ' | xargs)
+  [ "$s" = "permitrootlogin no" ] && say PASS "ssh root" "root login off" || say FAIL "ssh root" "$s"
   [ -e /etc/sudoers.d/90-hermes-homebase-setup ] && say WARN "setup sudo rule" "still present (phase 99 offers removal)" || say PASS "setup sudo rule" "removed"
-else
-  say WARN "ssh" "not checked (needs sudo)"
 fi
 if has tailscale; then
   tailscale status >/dev/null 2>&1 && say PASS "tailscale" "connected as $TS_IP" || say FAIL "tailscale" "not connected"
@@ -108,6 +113,17 @@ if [ -d "$B" ]; then
     ss -ltnH | grep -q '127.0.0.1:8384' && say PASS "syncthing GUI" "localhost only" || say WARN "syncthing GUI" "not on 127.0.0.1:8384"
   else
     say FAIL "syncthing" "not active"
+  fi
+fi
+
+U="$HOME/.config/systemd/user"
+if [ -f "$U/remote-mount.service" ] || [ -f "$U/steadway.service" ]; then
+  echo "== Optional"
+  if [ -f "$U/remote-mount.service" ]; then
+    [ "$(systemctl --user is-active remote-mount)" = active ] && say PASS "remote mounts" "$(findmnt -t fuse.sshfs -n | wc -l) folder(s) mounted" || say WARN "remote mounts" "service not active (computer asleep?)"
+  fi
+  if [ -f "$U/steadway.service" ]; then
+    [ "$(systemctl --user is-active steadway)" = active ] && say PASS "steadway" "active" || say FAIL "steadway" "not active: journalctl --user -u steadway -n 20"
   fi
 fi
 

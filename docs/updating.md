@@ -33,6 +33,14 @@ hermes doctor
 
 The update pauses the chat bot for a minute and takes a state snapshot first. Changelog: https://hermes-agent.nousresearch.com/docs
 
+## Brain jobs
+
+The job scripts in `~/.hermes/scripts/` are read at every run, so copying a newer version from this repo is enough. The prompts are different: each agent job keeps its own copy, made when it was created. After you change `~/.hermes/scripts/brain_prompts/nightly_ingest.md` or `weekly_lint.md`, update the job:
+
+```
+hermes cron edit <job ID> --prompt "$(cat ~/.hermes/scripts/brain_prompts/nightly_ingest.md)"
+```
+
 ## Syncthing
 
 From Syncthing's apt repo, together with Debian updates.

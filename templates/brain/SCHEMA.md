@@ -90,7 +90,7 @@ If a source contains such data: stop processing that source, leave it in `inbox/
 2. Snapshot `inbox/` at run start (skip dot-files). If empty, finish quietly.
 3. For each file, oldest first: check sensitivity; read; check existing pages (search before creating); create or update pages per the thresholds below; bump `updated`; cite the file's final archive path in `sources`.
 4. Update `concepts/work-activity.md` for any dated work in the source; merge duplicate evidence reported by several sources.
-5. Move the processed file unchanged to `raw/YYYY/MM/` (YYYY/MM from the file name date, else today). Never overwrite: on a name clash append `-2`, `-3`.
+5. Move the processed file unchanged to `raw/YYYY/MM/` (YYYY/MM from the file name date, else today). First-fill reports go to their own folders: names ending in `-self-report.md`, `-history-report.md` or `-memory-snapshot.md` to `raw/self-reports/`, names ending in `-notes-report.md` to `raw/notes/`. Never overwrite: on a name clash append `-2`, `-3`. Inbox files stay byte-identical: never add frontmatter to them; their provenance lives in `log.md` and the pages' `sources:`.
 6. Update `index.md` (sections, counts, date) and `me.md` if the profile changed.
 7. Append one `log.md` entry per source listing pages created/updated and anything blocked.
 
@@ -107,4 +107,4 @@ Sections: Me, Projects (Active, Paused, Done, Uncertain), Orgs, People, Topics, 
 Check: me.md length and freshness, broken links, orphans, index coverage, frontmatter and tags vs taxonomy, project status consistency between pages and index, contradictions, pages over 200 lines, `active` projects with `updated` older than 60 days (flag, ask the owner, never change status), leftover inbox files, files in `raw/` that are not cited anywhere. Append `## [YYYY-MM-DD] lint | N issues` to the log and return a short severity-ordered summary, ending with up to 5 "Questions for you" about the owner's own projects (side-project, setup, tools) whose answers would resolve contradictions or uncertain statuses. Never ask about office projects.
 
 ## Log format
-`## [YYYY-MM-DD] action | subject` then bullets. Actions: create, ingest, update, lint, archive, blocked. Rotate to `log-YYYY.md` past 500 entries.
+`## [YYYY-MM-DD] action | subject` then bullets. Always append new entries at the end of the file, so the log stays in date order. Actions: create, ingest, update, lint, archive, blocked. Rotate to `log-YYYY.md` past 500 entries.

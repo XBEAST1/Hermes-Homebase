@@ -16,6 +16,7 @@ Install Docker Engine from Docker's official repository and run Arcane, a web da
 Do **not** install Debian's `docker.io` package. Follow https://docs.docker.com/engine/install/debian/#install-using-the-repository; check it for changes before running. At the time of writing:
 
 ```
+ls /etc/apt/sources.list.d/ | grep -i docker      # an older docker.list? remove it first: sudo rm /etc/apt/sources.list.d/docker.list
 sudo apt-get remove -y $(dpkg --get-selections docker.io docker-compose docker-doc docker-buildx podman-docker containerd runc 2>/dev/null | cut -f1)
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc

@@ -15,3 +15,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Phase 04 (Hermes Agent: install, providers with fallbacks, gateway service, Discord by default, web chat on the tailnet, smart approvals with a deny list, daily state snapshots) with the Hermes settings script, `.env` reference and backup timer.
 - Phase 05 (the brain, also usable on its own): vault templates, Obsidian settings, Syncthing over Tailscale, the four nightly jobs with their scripts and prompts, private git backup with a deploy key, and the self-report prompt for the first fill.
 - Phase 06 (Uptime Kuma, remote folder mounts, more brain devices, Steadway) with the remote-mount script and service; phase 99 with a read-only health check script (`tools/healthcheck.sh`); docs for architecture, security, adding apps, updating (with a drift-check prompt), FAQ and more troubleshooting.
+- README: how the brain works, with diagrams of the server, the brain's data flow, one day of brain jobs and the setup phases; contact and support.
+- Phase 05 matches the reference brain in full: the four Obsidian community plugins, hotkeys and appearance, 30-day versioning on server and devices, low reasoning effort for the agent jobs, first-fill reports kept in `raw/self-reports/` and `raw/notes/`, a private-repo check before the first push, job test runs with checks of their effects, sync tests in both directions, a demo for other AIs, and setup for more Hermes profiles.
+- Hermes Desktop app connection to the server's web chat (phase 04).
+
+### Fixed
+- Laptops without a detected battery now get lid handling too (phase 01).
+- The health check verifies key-only SSH without needing sudo.
+- Steadway's required operator login is listed (phase 06).

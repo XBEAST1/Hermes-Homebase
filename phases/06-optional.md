@@ -113,7 +113,7 @@ Steadway tests every model Hermes has keys for on a schedule, reports which ones
 
 Repo and docs: https://github.com/XBEAST1/steadway (install: `docs/deployment.md` there).
 
-- Use its tailnet setup (`STEADWAY_ACCESS_MODE=tailscale`, `STEADWAY_PUBLIC_ORIGIN=https://{{TS_HOST}}:8447`, port 8765 on `127.0.0.1`) and publish it: `tailscale serve --bg --https=8447 http://127.0.0.1:8765`.
+- Use its tailnet setup: `STEADWAY_ACCESS_MODE=tailscale`, `STEADWAY_PUBLIC_ORIGIN=https://{{TS_HOST}}:8447`, `STEADWAY_OPERATOR_LOGIN=<the user's Tailscale login email>` (ask the user; `tailscale status --json | jq -r '.User[] | .LoginName'` lists the logins), port 8765 on `127.0.0.1`. Without the operator login the service does not start. Publish it: `tailscale serve --bg --https=8447 http://127.0.0.1:8765`.
 - Homepage card in the `AI` group:
   ```
       - Steadway:

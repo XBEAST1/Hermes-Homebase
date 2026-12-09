@@ -56,3 +56,23 @@ The ingest blocked it because it contains sensitive data (see the `blocked` entr
 ### The backup fails with "Permission denied (publickey)"
 
 The deploy key is missing on the repo or lacks write access: repo Settings > Deploy keys, "Allow write access". Test with `ssh -i ~/.ssh/brain_backup_ed25519 -T git@github.com`.
+
+### Hermes answers personal questions without using the brain
+
+Its sessions do not see the vault path. `hermes chat -Q --oneshot -q "Run printenv WIKI_PATH and reply with only its output."` must print the vault path. If it is empty: check that `hermes config get terminal.env_passthrough` lists `WIKI_PATH` and `OBSIDIAN_VAULT_PATH`, run `hermes gateway restart`, and ask again. Also check the memory entry: `grep -c '^Personal brain wiki:' ~/.hermes/memories/MEMORY.md` prints `1`.
+
+### Answers about recent work are thin
+
+`concepts/work-activity.md` is missing days. Check that the digest ran (`hermes cron list`, `brain-daily-digest` shows `Last run ... ok`), that it wrote an inbox note, and that the next ingest took it (`grep hermes-daily-digest ~/brain/log.md`).
+
+### Jobs run at the wrong time
+
+Each job has its own timezone. `hermes cron list` shows it on the `Timezone:` line; it must be the owner's timezone, not UTC. Fix a job with `hermes cron edit <ID> --timezone <Area/City>`.
+
+### Obsidian says the plugins are missing or turned off
+
+Community plugins are off by default on every new device: Settings > Community plugins > "Turn on community plugins". If they are still missing, check that `ls ~/brain/.obsidian/plugins` on the server lists four folders and that the "Brain Obsidian settings" folder says "Up to Date" in Syncthing on the device.
+
+### Private data reached `raw/` or a page
+
+Stop the jobs from spreading it: `hermes cron pause <ingest ID>`. Tell the owner which file. Fixing it means editing `raw/` and the git history, which is normally never done, so the owner decides; if a password or key was in it, change that secret first. Resume the job afterwards with `hermes cron resume <ingest ID>`.

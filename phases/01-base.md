@@ -21,12 +21,13 @@ uname -m
 nproc; free -h; df -h /
 sudo -n true && echo sudo-ok
 ls /sys/class/power_supply/ 2>/dev/null
+ls /proc/acpi/button/lid 2>/dev/null; cat /sys/class/dmi/id/chassis_type 2>/dev/null
 ```
 
 - Not Debian 13: tell the user it is untested and ask whether to continue.
 - `sudo -n true` fails: stop and point the user to phase 00, step 5.
 - RAM under 4 GB or disk under 64 GB: warn, and ask whether to continue.
-- A `BAT*` entry means a laptop; note it for step 1.8.
+- The machine is a laptop if any of these is true: `/proc/acpi/button/lid` exists, the chassis type is 8, 9, 10, 14, 31 or 32, or there is a `BAT*` entry. A laptop with a dead or removed battery shows no `BAT*` entry, so do not rely on that alone. Note `laptop: yes` and `battery: yes/no` for step 1.8.
 
 Create the state file:
 
@@ -142,7 +143,7 @@ An existing disk swap partition stays as a lower-priority fallback; do not remov
 
 ### 1.8 Laptop servers
 
-Skip if step 1.1 found no battery.
+Skip if step 1.1 found the machine is not a laptop.
 
 Ignore the lid so the laptop keeps running when closed:
 
@@ -157,7 +158,7 @@ EOF
 sudo systemctl kill -s HUP systemd-logind
 ```
 
-Optional battery charge limit, which helps a battery that is always plugged in: if `/sys/class/power_supply/BAT0/charge_control_end_threshold` exists, offer the user a limit of 80 and, if they agree, make it persistent with a udev rule:
+Optional battery charge limit (only with `battery: yes`), which helps a battery that is always plugged in: if `/sys/class/power_supply/BAT0/charge_control_end_threshold` exists, offer the user a limit of 80 and, if they agree, make it persistent with a udev rule:
 
 ```
 echo 'SUBSYSTEM=="power_supply", KERNEL=="BAT0", ATTR{charge_control_end_threshold}="80"' | sudo tee /etc/udev/rules.d/90-battery-limit.rules

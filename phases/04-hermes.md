@@ -156,6 +156,8 @@ hermes webapp --status            # Serving at http://127.0.0.1:9120
 
 The user opens `https://{{TS_HOST}}:8448` and signs in. Hermes' separate `hermes dashboard` is deprecated in favour of this web chat; do not install it.
 
+The same address connects the Hermes Desktop app on the user's computer to this server. Tell the user: "In Hermes Desktop: Settings > Machines > Add > Remote machine. Name: {{HOSTNAME}}. URL: `https://{{TS_HOST}}:8448`. Sign in with the web chat username and password." Docs: https://hermes-agent.nousresearch.com/docs/user-guide/desktop ("Connecting to a remote backend")
+
 Add the card to Homepage: in `~/homepage/config/services.yaml` replace `- AI: []` with
 
 ```
@@ -202,7 +204,7 @@ hermes profile create coder --clone     # copies config, keys and skills, not ch
 coder chat                               # use it from the terminal
 ```
 
-Cloned profiles leave out bot tokens and allowlists. The single gateway serves every profile. Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
+Cloned profiles leave out bot tokens and allowlists. The single gateway serves every profile. If the brain (phase 05) is installed, a new profile needs the brain wiring from phase 05 step 5.3 too; the steps are in [phase 05, "More profiles"](05-brain.md#more-profiles). Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
 
 ## Checks
 

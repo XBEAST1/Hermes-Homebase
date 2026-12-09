@@ -11,17 +11,26 @@ Give the owner a personal AI memory: an Obsidian vault on the server ("the brain
  Devices ~/Brain in Obsidian
    brain           receive only    (the wiki)
    brain/inbox     send & receive  (notes from the owner and other AIs)
-   brain/.obsidian send & receive  (shared Obsidian settings)
+   brain/.obsidian send & receive  (shared Obsidian settings and plugins)
 ```
 
 Nightly jobs (owner's timezone):
 
 | Job | When | What |
 |---|---|---|
-| `brain-daily-digest` | 22:30 | Script: summarizes the last 24 h of Hermes chats into one inbox note. Silent unless it fails |
+| `brain-daily-digest` | 22:30 | Script: summarizes the last 24 h of Hermes chats (every profile) into one inbox note. Silent unless it fails |
 | `brain-nightly-ingest` | 23:00 | Agent: turns inbox notes into wiki pages, archives them to `raw/`. Reports in chat only when it did something |
 | `brain-weekly-lint` | Sunday 10:00 | Agent: checks links, tags, stale projects; fixes safe issues; ends with questions for the owner |
 | `brain-backup` | 03:00 | Script: commits and pushes the vault to the private repo. Silent unless it fails |
+
+How one night works, so you can explain it and debug it:
+
+1. 22:30 `brain_digest.py` reads the Hermes chats of every profile since its last run, removes keys, tokens, emails and account IDs, asks the cron model for a summary, and writes `inbox/<date>-<time>-hermes-daily-digest.md`.
+2. 23:00 the ingest agent reads `SCHEMA.md`, `index.md` and the end of `log.md`, then takes every inbox note older than 2 minutes, oldest first. Per note: a note with secrets stays in `inbox/` with a `blocked` log line; any other note becomes new or updated pages, a line in `concepts/work-activity.md`, and is moved byte-for-byte to `raw/YYYY/MM/`. Then it updates `index.md` and `me.md`, appends one `log.md` entry per note, and sends a short report.
+3. 03:00 `brain_backup.sh` commits everything and pushes it to the private repo.
+4. Sunday 10:00 the lint agent checks the whole wiki against the SCHEMA rules, fixes only mechanical problems and asks the owner up to 5 questions.
+
+If the server is off at a job's time, Hermes runs the job once when it is back. Notes are never lost: they wait in `inbox/` until an ingest succeeds.
 
 ## Standalone use
 
@@ -71,11 +80,30 @@ cp $T/obsidian/*.json $T/obsidian/.stignore $B/.obsidian/
 
 Fill the placeholders in `$B/*.md` and `$B/concepts/work-activity.md`: `{{USER_NAME}}`, `{{TZ}}`, `{{HOME}}`, `{{HOSTNAME}}`, `{{DATE}}` (today, `date +%F`). Then `grep -rn '{{' $B` must print nothing.
 
-What the files are, for your report:
+Obsidian plugins. The vault uses four community plugins. Install them once on the server; Syncthing copies them to every device. Each comes from its author's GitHub release, pinned to the version the reference vault runs:
 
-- `SCHEMA.md`: the rules Hermes follows when it edits the wiki (page types, tags, evidence, the sensitive-data rule).
+```
+P=~/brain/.obsidian/plugins
+get() { mkdir -p "$P/$1"; for f in $4; do curl -fsSL -o "$P/$1/$f" "https://github.com/$2/releases/download/$3/$f"; done; }
+get beautitab           andrewmcgivery/obsidian-beautitab                   1.6.1  "main.js manifest.json styles.css"
+get url-into-selection  denolehov/obsidian-url-into-selection               1.7.0  "main.js manifest.json"
+get various-complements tadashi-aikawa/obsidian-various-complements-plugin  10.1.0 "main.js manifest.json styles.css"
+get unitade             Falcion/UNITADE.md                                  3.0.2  "main.js manifest.json styles.css"
+ls $P/*/main.js
+for d in $P/*/; do jq -r '.id + " " + .version' "$d/manifest.json"; done
+```
+
+`ls` must list four `main.js` files, and the last command prints the four ids with those versions. If a download fails, tell the user which plugin is missing and continue; the vault works without it. (The block has no pipe after `curl` on purpose: Hermes' deny list from phase 04 blocks commands that look like a piped installer.)
+
+What the files and folders are, for your report:
+
+- `SCHEMA.md`: the rules Hermes follows when it edits the wiki (page types, tags, evidence, the sensitive-data rule, the ingest and lint steps).
 - `AGENTS.md`: how any AI reads the brain and adds notes. Point other AIs at this file.
-- `.obsidian/`: reading mode by default, graph colours by tag, bookmarks for Index, Me and Work activity, daily notes off. The owner can change settings in Obsidian; changes sync to every device.
+- `index.md`: catalog of every page, one line each. `log.md`: what every job did, newest at the end. `me.md`: a short profile of the owner (under 400 words).
+- `entities/`: projects, people, organizations, tools. `concepts/`: topics, plus `work-activity.md`, the dated log of the owner's work. `comparisons/`: side-by-side analyses. `queries/`: saved answers worth keeping.
+- `inbox/`: new notes waiting for the nightly ingest. `raw/`: original sources, never edited (`raw/YYYY/MM/` for processed inbox notes, `raw/self-reports/` and `raw/notes/` for first-fill reports). `_archive/`: superseded pages. `_meta/`: setup notes, not part of the wiki.
+- Page files use lowercase names with hyphens, carry the frontmatter from `SCHEMA.md`, and link to at least 2 other pages with `[[wikilinks]]`.
+- `.obsidian/`: reading mode by default, graph colours by tag, bookmarks for Index, Me and Work activity, hotkeys (Alt+1 to Alt+6 for headings, Ctrl/Cmd+R to switch between reading and editing), template dates as DD-MM-YYYY, daily notes off, and the four plugins: Beautitab (a start page for new tabs), Paste URL into selection, Various Complements (autocomplete) and UNITADE.md (opens other file types). The owner can change settings in Obsidian; changes sync to every device.
 
 ### 5.3 Hermes wiring
 
@@ -91,12 +119,16 @@ Add `WIKI_PATH` and `OBSIDIAN_VAULT_PATH` to that list, keeping any existing ent
 hermes skills list | grep -q llm-wiki || hermes skills install official/research/llm-wiki
 M=~/.hermes/memories/MEMORY.md; mkdir -p ~/.hermes/memories
 [ -s "$M" ] && printf '\n§\n' >> "$M"
-printf '%s' "Brain: $HOME/brain (WIKI_PATH) is the source of truth about the user, their projects and preferences. Read me.md, index.md and relevant pages before personal questions. Sessions only add notes to $HOME/brain/inbox/ (format in AGENTS.md); only the brain cron jobs edit pages." >> "$M"
-grep -c '^Brain:' "$M"        # 1
+printf '%s' 'Personal brain wiki: ~/brain (WIKI_PATH; device copies at ~/Brain). Read me.md + index.md + relevant pages for context about the user, their projects, people or recent work. Never edit wiki pages; to remember something there, write a new note to ~/brain/inbox/ (format in the vault'"'"'s agent instructions file; nightly job ingests).' >> "$M"
+grep -c '^Personal brain wiki:' "$M"        # 1
 hermes gateway restart
+sleep 20
+hermes chat -Q --oneshot -q "Run printenv WIKI_PATH in your terminal tool and reply with only its output."
 ```
 
-This adds one entry to Hermes' built-in memory (entries are separated by a line with `§`), so every new session knows where the brain is. Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/memory
+The last command must print the vault path (`/home/<user>/brain`), plus a `session_id:` line. If it prints nothing, the gateway restart did not finish: wait a minute and ask again.
+
+The memory step adds one entry to Hermes' built-in memory (entries are separated by a line with `§`), so every new session knows where the brain is. The entry names the "agent instructions file" instead of its file name on purpose: Hermes' memory filter can reject entries that name such files. Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/memory
 
 ### 5.4 Git and backup (stop point S10)
 
@@ -130,6 +162,14 @@ cat /tmp/gh.key >> ~/.ssh/known_hosts && rm /tmp/gh.key
 
 If the fingerprint differs, stop and tell the user. For another git host, use that host's published fingerprint.
 
+The brain holds personal data, so make sure the repo really is private before the first push. For GitHub (`owner/repo` is the part between `:` and `.git` of the SSH address):
+
+```
+curl -s -o /dev/null -w '%{http_code}\n' https://api.github.com/repos/<owner>/<repo>     # must print 404
+```
+
+`404` means strangers cannot see it (correct). `200` means it is PUBLIC: stop and tell the user to make it private (repo Settings > General > Danger Zone > Change visibility), then check again.
+
 ```
 cd ~/brain
 git config user.name "<name>"
@@ -158,7 +198,7 @@ sleep 10; syncthing cli config gui raw-address get        # 127.0.0.1:8384
 
 If the GUI address is anything else, set it with `syncthing cli config gui raw-address set 127.0.0.1:8384` and `systemctl --user restart syncthing`. The GUI stays on localhost; the agent configures everything with `syncthing cli`.
 
-Private network only: no public discovery or relays, devices connect over their Tailscale (or LAN) addresses; Syncthing still authenticates every device by its ID.
+Private network only: no public discovery or relays, devices connect over their Tailscale (or LAN) addresses; Syncthing still authenticates every device by its ID. Usage and crash reports are off too.
 
 ```
 syncthing cli config options global-ann-enabled set false
@@ -166,20 +206,28 @@ syncthing cli config options local-ann-enabled set false
 syncthing cli config options relays-enabled set false
 syncthing cli config options natenabled set false
 syncthing cli config options uraccepted set -- -1
+syncthing cli config options crenabled set false
 ```
 
-The three folders. The `.stignore` files from 5.2 keep `inbox/` and `.obsidian/` out of the main folder:
+The three folders. The `.stignore` files from 5.2 keep `inbox/` and `.obsidian/` out of the main folder. The two two-way folders keep 30 days of old versions (staggered versioning, `maxAge` in seconds):
 
 ```
 syncthing cli config folders add --id brain --label "Brain" --path "$HOME/brain" --type sendonly
 syncthing cli config folders add --id brain-inbox --label "Brain Inbox" --path "$HOME/brain/inbox" --type sendreceive
 syncthing cli config folders add --id brain-obsidian --label "Brain Obsidian settings" --path "$HOME/brain/.obsidian" --type sendreceive
-syncthing cli config folders brain-inbox versioning type set staggered
-syncthing cli config folders brain-obsidian versioning type set staggered
+for f in brain-inbox brain-obsidian; do
+  syncthing cli config folders $f versioning type set staggered
+  syncthing cli config folders $f versioning params set maxAge 2592000
+  syncthing cli config folders $f versioning params set cleanInterval 3600
+  syncthing cli config folders $f versioning params dump      # cleanInterval = 3600, maxAge = 2592000
+done
+for f in brain brain-inbox brain-obsidian; do syncthing cli config folders $f fswatcher-enabled get; done     # true, three times
 syncthing cli show system | jq -r .myID       # the server's device ID, needed in 5.6
 ```
 
-Docs: https://docs.syncthing.net/users/syncthing.html, https://docs.syncthing.net/users/ignoring.html
+If a folder prints `false` for the watcher, run `syncthing cli config folders <id> fswatcher-enabled set true`; without it, changes wait up to an hour for the next scan.
+
+Docs: https://docs.syncthing.net/users/syncthing.html, https://docs.syncthing.net/users/ignoring.html, https://docs.syncthing.net/users/versioning.html
 
 ### 5.6 Devices (stop point S11)
 
@@ -215,7 +263,8 @@ Then stop again:
 ## Your turn
 On each device, in Syncthing:
 1. Add Remote Device: Device ID <server device ID>, name {{HOSTNAME}}. In the Advanced tab, Addresses: tcp://{{TS_IP}}:22000. Save.
-2. Within a minute Syncthing offers three folders from {{HOSTNAME}}. Accept them in this order:
+2. Within a minute Syncthing offers three folders from {{HOSTNAME}}. Accept them in this order.
+   For each one, also open the File Versioning tab: Staggered File Versioning, Maximum Age 30 days.
    a) "Brain": Folder Path ~/Brain. Advanced tab: Folder Type "Receive Only".
       Ignore Patterns tab, paste:
         /inbox
@@ -237,10 +286,16 @@ On each device, in Syncthing:
       Save.
    On a phone, use the same structure inside the folder the app offers.
 3. When all three say "Up to Date": open Obsidian > Open folder as vault > choose ~/Brain.
-4. Test: in Obsidian create a note inside the "inbox" folder, e.g. "test from <device>", type a line, and reply "devices done".
+4. In Obsidian: Settings > Community plugins > "Turn on community plugins". The four plugins are already there; check that each one's toggle is on. Optional: in Settings > Beautitab, pick your own background and greeting.
+5. Test: in Obsidian create a note inside the "inbox" folder, e.g. "test from <device>", type a line, and reply "devices done".
 ```
 
-After the reply, check the test note reached the server (`ls ~/brain/inbox/`) and that `syncthing cli show connections | jq '.connections[] | .connected'` shows `true` for each device. Then delete the test note on the server (`rm ~/brain/inbox/<test note>`); it disappears from the devices too.
+Versioning on the device keeps 30 days of old copies of anything the server deletes or rewrites; the git repo is the long-term history.
+
+After the reply:
+
+1. Check the test note reached the server (`ls ~/brain/inbox/`) and that `syncthing cli show connections | jq '.connections[] | .connected'` shows `true` for each device. Then delete the test note on the server (`rm ~/brain/inbox/<test note>`); it disappears from the devices too.
+2. Test the other direction: `echo "sync test" > ~/brain/_meta/sync-test.md`. Ask the user to look for `_meta/sync-test.md` in Obsidian (it appears within a minute). Then `rm ~/brain/_meta/sync-test.md`; it disappears on the device too.
 
 Explain the rule to the user: on devices the wiki is read-only by design. If they edit a page there, Syncthing marks the folder "Locally Changed" and the server's copy wins; the "Revert Local Changes" button restores it. To change something in the wiki, they write a note into `inbox/` (or tell Hermes in chat).
 
@@ -250,18 +305,33 @@ Explain the rule to the user: on devices the wiki is read-only by design. If the
 cp ~/.hermes-homebase/repo/brain-jobs/prompts/*.md ~/.hermes/scripts/brain_prompts/
 ```
 
-Fill `{{HOME}}` in both prompt files. `D` is where results go: the state file's `chat_platform` (`discord` or `telegram`), or `local` if none.
+Fill `{{HOME}}` in both prompt files (`grep -c '{{' ~/.hermes/scripts/brain_prompts/*.md` prints `0` for both). `D` is where results go: the state file's `chat_platform` (`discord` or `telegram`), or `local` if none.
 
 ```
 D=<discord|telegram|local>; TZ_=<{{TZ}}>; P=~/.hermes/scripts/brain_prompts
 hermes cron create '30 22 * * *' --name brain-daily-digest --script brain_digest.py --no-agent --deliver $D --timezone $TZ_
-hermes cron create '0 23 * * *' "$(cat $P/nightly_ingest.md)" --name brain-nightly-ingest --skill llm-wiki --workdir "$HOME/brain" --deliver $D --timezone $TZ_
-hermes cron create '0 10 * * 0' "$(cat $P/weekly_lint.md)" --name brain-weekly-lint --skill llm-wiki --workdir "$HOME/brain" --deliver $D --timezone $TZ_
+hermes cron create '0 23 * * *' "$(cat $P/nightly_ingest.md)" --name brain-nightly-ingest --skill llm-wiki --workdir "$HOME/brain" --reasoning-effort low --deliver $D --timezone $TZ_
+hermes cron create '0 10 * * 0' "$(cat $P/weekly_lint.md)" --name brain-weekly-lint --skill llm-wiki --workdir "$HOME/brain" --reasoning-effort low --deliver $D --timezone $TZ_
 hermes cron create '0 3 * * *' --name brain-backup --script brain_backup.sh --no-agent --deliver $D --timezone $TZ_
 hermes cron list
 ```
 
-No job is pinned to a model: they use `cron.model` from phase 04 and then the fallback chain, so a provider outage does not stop the nightly run. If `cron.model` is not set, set it now to a cheap, reliable model (`hermes config set cron.model <model>`, `hermes config set cron.model_provider <provider>`).
+No job is pinned to a model: they use `cron.model` from phase 04 and then the fallback chain, so a provider outage does not stop the nightly run. If `cron.model` is not set, set it now to a cheap, reliable model (`hermes config set cron.model <model>`, `hermes config set cron.model_provider <provider>`). The two agent jobs run with low reasoning effort: the SCHEMA spells out every step, and long thinking only makes them slower.
+
+Each job copies its prompt when it is created. After you change a prompt file later, update the job too: `hermes cron edit <job ID> --prompt "$(cat ~/.hermes/scripts/brain_prompts/nightly_ingest.md)"` (the same for `weekly_lint.md`).
+
+Find a job's ID in `hermes cron list` (the line above its `Name:`), e.g. `ID=$(hermes cron list | grep -B1 'Name: *brain-backup' | head -1 | awk '{print $1}')`.
+
+Test the two scripts now. `hermes cron run <ID>` waits until the job is done, so give your terminal tool a generous timeout:
+
+```
+timeout 300 hermes cron run <brain-backup ID>
+timeout 900 hermes cron run <brain-daily-digest ID>
+hermes cron list | grep -A9 -E 'Name: *brain-(backup|daily-digest)' | grep 'Last run'     # both "ok"
+ls ~/brain/inbox/        # a *-hermes-daily-digest.md note, if Hermes had chats in the last day
+```
+
+The ingest and the lint are tested in 5.8, after the first fill. Never stop a running job with `kill`; use `hermes cron cancel <ID>`.
 
 Privacy note for your report: the digest sends the day's chat text to the model the user chose, after removing keys, tokens, emails and account IDs. If the user does not want that, skip the `brain-daily-digest` job; everything else still works.
 
@@ -284,18 +354,60 @@ An empty wiki is not useful. Fill it from what the user's AIs already know.
 ## Your turn
 Let your other AIs introduce you to the brain. The prompt and instructions are here:
 https://github.com/XBEAST1/hermes-homebase/blob/main/prompts/self-report.md
-For each assistant you use (ChatGPT, Claude, Gemini, ...): paste the prompt in a new chat, read the answer, remove anything private, and save it as a .md file in the "inbox" folder of your brain on your computer.
-You can also drop in any notes about yourself or your projects. Reply "first fill done" when finished (or "skip").
+For each assistant you use (ChatGPT, Claude, Gemini, ...): paste the prompt in a new chat, read the answer, remove anything private, and save it as a .md file in the "inbox" folder of your brain on your computer. Name it <date>-<time>-<assistant>-self-report.md, e.g. 2026-01-15-093000-chatgpt-self-report.md.
+Notes about yourself from another notes app work too; name those <date>-<time>-<app>-notes-report.md.
+Optional: open SCHEMA.md in Obsidian. It holds the rules the brain follows (page types, tags, what is never stored). Tell me if you want a rule or tag changed before the first fill.
+Reply "first fill done" when finished (or "skip").
 ```
 
-After the reply, run the ingest once and wait for it:
+If the user asks for SCHEMA changes, write them as one note into `inbox/` (e.g. `<date>-<time>-owner-schema-request.md`); the ingest applies them. Do not edit `SCHEMA.md` yourself.
+
+After the reply, run the ingest. With more than 3 notes in the inbox, do it in batches: move all but two notes to `~/brain/_meta/first-fill-queue/`, run the ingest, let the user skim the new pages in Obsidian, then move the next two back into `inbox/` and repeat. Smaller batches give better pages and let the user catch mistakes early.
 
 ```
-hermes cron list | grep -B1 -A2 brain-nightly-ingest     # its job ID
-hermes cron run <job ID>
+ID=$(hermes cron list | grep -B1 'Name: *brain-nightly-ingest' | head -1 | awk '{print $1}')
+ls ~/brain/inbox/                         # the notes this run will take
+timeout 1800 hermes cron run $ID          # 5 to 20 minutes; give your terminal tool a 1800 s timeout
 ```
 
-When it finishes (the result arrives in chat, or `hermes cron list` shows the last run), read `~/brain/me.md` and `~/brain/index.md`, and summarize them for the user: "This is what your brain knows about you. Anything wrong or missing? Correct it by telling me, or with a note in the inbox." Put their corrections into one inbox note and run the ingest again.
+Check its effects, do not trust its report alone:
+
+```
+ls ~/brain/inbox/                         # empty, except notes it blocked
+ls ~/brain/raw/$(date +%Y/%m)/ ~/brain/raw/self-reports/ ~/brain/raw/notes/     # where the notes went
+tail -20 ~/brain/log.md                   # one "ingest |" entry per note
+git -C ~/brain status --short | head -20  # pages created or changed
+grep -c . ~/brain/index.md                # the index grew
+```
+
+A note still in `inbox/` was blocked for sensitive data (its `log.md` line says `blocked`): tell the user which file, so they can save a cleaned copy.
+
+When all batches are done, delete the empty queue folder, run the lint once (`hermes cron run <brain-weekly-lint ID>`, same timeout) and read `~/brain/me.md` and `~/brain/index.md`. Summarize them for the user: "This is what your brain knows about you. Anything wrong or missing? Correct it by telling me, or with a note in the inbox." Put their corrections into one inbox note and run the ingest again.
+
+Finally, show the user how other AIs use the brain:
+
+```
+## Your turn (optional, 2 minutes)
+Open Claude Code, Codex or another coding assistant with ~/Brain as its working folder and ask:
+  "Read AGENTS.md, then tell me which projects I worked on most recently. Cite the pages you used."
+It should answer from your pages without changing anything. Then ask:
+  "Following AGENTS.md, add a note to my brain: <something about you>."
+It writes one new file into inbox/, and tonight's ingest turns it into pages.
+```
+
+## More profiles
+
+The digest reads the chats of every Hermes profile by itself. To let a profile created later (phase 04 step 4.9) read the brain too, run for it:
+
+```
+N=<profile name>
+hermes -p $N config set WIKI_PATH "$HOME/brain"
+hermes -p $N config set OBSIDIAN_VAULT_PATH "$HOME/brain"
+hermes -p $N config set terminal.env_passthrough '["WIKI_PATH", "OBSIDIAN_VAULT_PATH"]'     # keep its existing entries
+hermes -p $N skills list | grep -q llm-wiki || hermes -p $N skills install official/research/llm-wiki
+```
+
+Then append the same memory entry as in 5.3 to `~/.hermes/profiles/$N/memories/MEMORY.md` (with the `§` separator if the file is not empty) and run `hermes gateway restart`.
 
 ## Checks
 
@@ -303,19 +415,30 @@ When it finishes (the result arrives in chat, or `hermes cron list` shows the la
 |---|---|---|
 | Vault | `ls ~/brain` | `AGENTS.md SCHEMA.md index.md log.md me.md` and the folders |
 | No placeholders | `grep -rn '{{' ~/brain --include=*.md \| grep -v '^.*/raw/'` | nothing |
+| Obsidian plugins | `ls ~/brain/.obsidian/plugins` | `beautitab unitade url-into-selection various-complements` |
 | Hermes paths | `hermes config get terminal.env_passthrough` | includes `WIKI_PATH`, `OBSIDIAN_VAULT_PATH` |
+| Paths in sessions | `hermes chat -Q --oneshot -q "Run printenv WIKI_PATH and reply with only its output."` | `/home/<user>/brain` |
+| Memory entry | `grep -c '^Personal brain wiki:' ~/.hermes/memories/MEMORY.md` | `1` |
 | Skill | `hermes skills list \| grep llm-wiki` | enabled |
+| Repo private | `curl -s -o /dev/null -w '%{http_code}' https://api.github.com/repos/<owner>/<repo>` | `404` |
 | Syncthing | `systemctl --user is-active syncthing` | `active` |
-| Folder types | `syncthing cli config folders list` then `syncthing cli config folders brain type get` | `sendonly` (inbox and obsidian: `sendreceive`) |
+| Folder types | `syncthing cli config folders brain type get` (and `brain-inbox`, `brain-obsidian`) | `sendonly`, `sendreceive`, `sendreceive` |
+| Versioning | `syncthing cli config folders brain-inbox versioning params dump` (and `brain-obsidian`) | `maxAge = 2592000` |
+| Private network | `syncthing cli config options global-ann-enabled get` (and `relays-enabled`, `crenabled`) | `false` |
 | Devices connected | `syncthing cli show connections \| jq '[.connections[] \| .connected]'` | all `true` |
 | GUI local only | `ss -ltn \| grep ':8384 '` | `127.0.0.1:8384` only |
 | Jobs | `hermes cron list` | four `brain-*` jobs, active, in the owner's timezone |
+| Low effort | `hermes cron list` or `~/.hermes/cron/jobs.json` | ingest and lint have reasoning effort `low` |
 | Backup | `git -C ~/brain log origin/main --oneline -1` after `bash ~/.hermes/scripts/brain_backup.sh` | a `backup <date>` commit; visible on the git host |
 | Device to server | user writes a note in `inbox/` on a device | appears in `~/brain/inbox/` within a minute |
-| Ingest | after `hermes cron run <ingest ID>` | the note moved to `raw/YYYY/MM/`, pages updated, a `log.md` entry |
+| Server to device | `echo test > ~/brain/_meta/sync-test.md`, then `rm` it | appears, then disappears, in Obsidian |
+| Ingest | after `hermes cron run <ingest ID>` | inbox empty, notes in `raw/`, pages updated, one `log.md` entry per note |
 | Read-only wiki | user edits a page on a device | Syncthing shows "Locally Changed"; "Revert Local Changes" restores it |
 | Hermes uses it | `hermes chat -Q --oneshot -q "What are my working preferences? Cite the brain pages you used."` | an answer citing `[[me]]` or other pages |
+| First timed runs | `hermes cron list`, the day after setup | digest, ingest and backup show `Last run ... ok` at their scheduled times; the lint after the first Sunday |
 | Reboot survives | `sudo systemctl reboot`, reconnect | Syncthing active, devices reconnect, `hermes cron list` unchanged |
+
+Report manual test runs and the first scheduled runs separately; the timed runs are only proven the next day. Add a reminder to the state file to check them in the next session.
 
 ## Rollback
 

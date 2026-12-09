@@ -22,7 +22,6 @@ Every app binds to the Tailscale address (or `127.0.0.1`); `tailscale serve` add
 | Uptime Kuma (optional) | `{{TS_IP}}:3001` | `https://{{TS_HOST}}:8446` | 06 |
 | Steadway (optional) | `127.0.0.1:8765` | `https://{{TS_HOST}}:8447` | 06 |
 | Hermes web chat | `127.0.0.1:9120` | `https://{{TS_HOST}}:8448` | 04 |
-| Hermes dashboard | `127.0.0.1:9119` | `https://{{TS_HOST}}:9443` | 04 |
 | Homepage socket proxy | `127.0.0.1:2375` | none (internal) | 03 |
 
 Before starting anything, confirm the ports are free: `ss -ltn | grep -E ':(3000|8090|8081|2375) '` must print nothing. If one is taken, stop and tell the user which process holds it (`sudo ss -ltnp`).
