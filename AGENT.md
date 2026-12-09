@@ -27,6 +27,12 @@ Phase 00 ([00-install-debian](phases/00-install-debian.md)) is for the human and
 3. If `~/.hermes-homebase/repo` exists, run `git -C ~/.hermes-homebase/repo pull --ff-only` so your templates match the instructions you are reading.
 4. Read the whole current phase file before running anything.
 
+## Who runs the setup
+
+The same coding agent runs every phase, from 01 to 99, including 04 (Hermes) and 05 (the brain). Hermes is something you install and configure from outside with `hermes` commands. It does not set itself up, because some steps restart its gateway, and Hermes cannot restart its own gateway from inside a chat. Once phase 99 is done, Hermes runs the brain on its own.
+
+If you are Hermes on the server itself, resuming a setup someone else started: run the commands directly instead of over SSH. Whenever a step says `hermes gateway restart`, stop and ask the user to run it in a terminal on the server, then check the step's result when they reply.
+
 ## Rules
 
 - Work only over the SSH session the user gave you. Use `sudo` only when a step needs it.

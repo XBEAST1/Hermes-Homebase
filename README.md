@@ -174,6 +174,8 @@ Debian 13 is the supported system. Ubuntu may work but is untested.
    ```
 3. Answer the agent whenever it says "Your turn".
 
+Keep the same coding agent until the end, phase 99. It also installs Hermes and builds the brain, so you do not need to switch to Hermes for the setup. When it is done, Hermes takes over: you chat with it, and it runs the brain's nightly jobs on its own.
+
 ## Phases
 
 ```mermaid
