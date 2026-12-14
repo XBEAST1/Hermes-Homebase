@@ -42,7 +42,8 @@
 | Uptime Kuma (optional) | `<tailscale IP>:3001` | `:8446` |
 | Steadway (optional) | `127.0.0.1:8765` | `:8447` |
 | Hermes web chat | `127.0.0.1:9120` | `:8448` |
+| Cockpit (optional) | `127.0.0.1:9090` | `:8449` |
 | Homepage socket proxy | `127.0.0.1:2375` | none |
 | Syncthing | `:22000` (device-authenticated) | GUI `127.0.0.1:8384` only |
 
-New apps take the next free HTTPS port from 8449 upwards ([adding-apps.md](adding-apps.md)).
+New apps take the next free HTTPS port from 8450 upwards ([adding-apps.md](adding-apps.md)).

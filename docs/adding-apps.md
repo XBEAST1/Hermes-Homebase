@@ -22,7 +22,7 @@ docker ps --filter name=<app>
 
 ## 2. HTTPS on the tailnet
 
-Take the next free port from 8449 upwards (`tailscale serve status` shows the used ones):
+Take the next free port from 8450 upwards (`tailscale serve status` shows the used ones):
 
 ```
 tailscale serve --bg --https=<port> http://<tailscale IP>:<app port>

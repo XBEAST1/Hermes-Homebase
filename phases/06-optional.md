@@ -6,6 +6,58 @@ Extras the user picked in phase 01 (`modules:` in the state file). Each module i
 
 Rule for every module with a web page: bind it to `{{TS_IP}}` or `127.0.0.1`, publish it with `tailscale serve` on the port from the phase 03 port plan, and add a Homepage card.
 
+## Cockpit: private server controls
+
+Cockpit provides a browser interface for Debian host administration. It includes **Overview** for host controls, **Storage** for disks, filesystems and mounts, and **Software updates** for Debian package updates. Keep Cockpit on the tailnet with its normal Debian account sign-in. Keep any existing public Funnel routes separate.
+
+1. Check that TCP port 9090 is free (`ss -lnt '( sport = :9090 )'`) and port 8449 is unused in `tailscale serve status`. If Cockpit is already configured, review its settings before changing them. Replace `{{TS_HOST}}` with the server's full MagicDNS name. Set the socket binding before installing the packages so the listener starts on loopback.
+
+   ```sh
+   sudo install -d -m 0755 /etc/cockpit /etc/systemd/system/cockpit.socket.d
+   sudo tee /etc/systemd/system/cockpit.socket.d/90-homebase-loopback.conf >/dev/null <<'SOCKET'
+   [Socket]
+   ListenStream=
+   ListenStream=127.0.0.1:9090
+   SOCKET
+   sudo tee /etc/cockpit/cockpit.conf >/dev/null <<'CONFIG'
+   [WebService]
+   Origins = https://{{TS_HOST}}:8449
+   ProtocolHeader = X-Forwarded-Proto
+   LoginTo = false
+   CONFIG
+   sudo apt-get install -y --no-install-recommends cockpit-ws cockpit-system cockpit-storaged cockpit-packagekit
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now cockpit.socket
+   sudo systemctl restart cockpit.socket
+   ss -H -lnt '( sport = :9090 )'
+   ```
+
+2. Confirm the only listener on port 9090 is `127.0.0.1:9090`. Run `tailscale serve --bg --https=8449 http://127.0.0.1:9090` using the Tailscale operator account (or with sudo if needed). Check that `tailscale serve status` shows 8449 as **tailnet only** and that port 8449 does not appear in the public Funnel list.
+
+3. Add this card under `Server` in `~/homepage/config/services.yaml`:
+
+   ```yaml
+       - Server controls:
+           icon: mdi-power
+           href: https://{{TS_HOST}}:8449/
+           description: Host controls, storage and software updates
+   ```
+
+4. From a tailnet device, open the Homepage card and verify that Cockpit prompts for a Debian account sign-in. Use the existing Debian admin account and Cockpit's administrative access when needed. Verify that **Overview**, **Storage**, and **Software updates** open. From the server, `cockpit-bridge --packages` should list `storage` and `updates`. Do not apply updates, modify disks, or restart just to test the pages.
+
+**Existing Cockpit install:** add the two pages without changing its URL or socket settings:
+
+```sh
+sudo apt-get install -y --no-install-recommends cockpit-storaged cockpit-packagekit
+cockpit-bridge --packages
+```
+
+Refresh the browser after installing. A server reboot is not needed.
+
+To disable this module, remove the card, run `tailscale serve --https=8449 off`, and run `sudo systemctl disable --now cockpit.socket`. Check that the other Serve and Funnel routes still work.
+
+[Cockpit reverse-proxy settings](https://docs.cockpit-project.org/cockpit-guide/main/man/cockpit.conf.5.html) · [Cockpit applications](https://cockpit-project.org/applications)
+
 ## Uptime Kuma: uptime checks with phone alerts
 
 Beszel (phase 03) already alerts when the server goes offline or the disk fills up. Uptime Kuma adds checks per app and per website, with an uptime history and alerts to Discord, Telegram, email and many more. Like Beszel it runs on this server, so it cannot report the whole server being offline; for that, a free outside checker (for example UptimeRobot or Healthchecks.io) pointed at a public URL is the right tool.
