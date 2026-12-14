@@ -6,6 +6,58 @@ Extras the user picked in phase 01 (`modules:` in the state file). Each module i
 
 Rule for every module with a web page: bind it to `{{TS_IP}}` or `127.0.0.1`, publish it with `tailscale serve` on the port from the phase 03 port plan, and add a Homepage card.
 
+## Cockpit: private server controls
+
+Cockpit provides a browser interface for Debian host administration. It includes **Overview** for host controls, **Storage** for disks, filesystems and mounts, and **Software updates** for Debian package updates. Keep Cockpit on the tailnet with its normal Debian account sign-in. Keep any existing public Funnel routes separate.
+
+1. Check that TCP port 9090 is free (`ss -lnt '( sport = :9090 )'`) and port 8447 is unused in `tailscale serve status`. If Cockpit is already configured, review its settings before changing them. Replace `{{TS_HOST}}` with the server's full MagicDNS name. Set the socket binding before installing the packages so the listener starts on loopback.
+
+   ```sh
+   sudo install -d -m 0755 /etc/cockpit /etc/systemd/system/cockpit.socket.d
+   sudo tee /etc/systemd/system/cockpit.socket.d/90-homebase-loopback.conf >/dev/null <<'SOCKET'
+   [Socket]
+   ListenStream=
+   ListenStream=127.0.0.1:9090
+   SOCKET
+   sudo tee /etc/cockpit/cockpit.conf >/dev/null <<'CONFIG'
+   [WebService]
+   Origins = https://{{TS_HOST}}:8447
+   ProtocolHeader = X-Forwarded-Proto
+   LoginTo = false
+   CONFIG
+   sudo apt-get install -y --no-install-recommends cockpit-ws cockpit-system cockpit-storaged cockpit-packagekit
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now cockpit.socket
+   sudo systemctl restart cockpit.socket
+   ss -H -lnt '( sport = :9090 )'
+   ```
+
+2. Confirm the only listener on port 9090 is `127.0.0.1:9090`. Run `tailscale serve --bg --https=8447 http://127.0.0.1:9090` using the Tailscale operator account (or with sudo if needed). Check that `tailscale serve status` shows 8447 as **tailnet only** and that port 8447 does not appear in the public Funnel list.
+
+3. Add this card under `Server` in `~/homepage/config/services.yaml`:
+
+   ```yaml
+       - Server controls:
+           icon: mdi-power
+           href: https://{{TS_HOST}}:8447/
+           description: Host controls, storage and software updates
+   ```
+
+4. From a tailnet device, open the Homepage card and verify that Cockpit prompts for a Debian account sign-in. Use the existing Debian admin account and Cockpit's administrative access when needed. Verify that **Overview**, **Storage**, and **Software updates** open. From the server, `cockpit-bridge --packages` should list `storage` and `updates`. Do not apply updates, modify disks, or restart just to test the pages.
+
+**Existing Cockpit install:** add the two pages without changing its URL or socket settings:
+
+```sh
+sudo apt-get install -y --no-install-recommends cockpit-storaged cockpit-packagekit
+cockpit-bridge --packages
+```
+
+Refresh the browser after installing. A server reboot is not needed.
+
+To disable this module, remove the card, run `tailscale serve --https=8447 off`, and run `sudo systemctl disable --now cockpit.socket`. Check that the other Serve and Funnel routes still work.
+
+[Cockpit reverse-proxy settings](https://docs.cockpit-project.org/cockpit-guide/main/man/cockpit.conf.5.html) · [Cockpit applications](https://cockpit-project.org/applications)
+
 ## Uptime Kuma: uptime checks with phone alerts
 
 Beszel (phase 03) already alerts when the server goes offline or the disk fills up. Uptime Kuma adds checks per app and per website, with an uptime history and alerts to Discord, Telegram, email and many more. Like Beszel it runs on this server, so it cannot report the whole server being offline; for that, a free outside checker (for example UptimeRobot or Healthchecks.io) pointed at a public URL is the right tool.
@@ -55,7 +107,9 @@ Rollback: `cd ~/monitoring && docker compose rm -sf uptime-kuma`, remove the ser
 
 ## Remote folder mounts: let Hermes work on files from another computer
 
-Mounts chosen folders of the user's Mac or Linux PC on the server over SSHFS, so Hermes can read and edit project files without copying them. Only listed folders are mounted, never the whole home: the other computer's SSH keys, browser profiles and config stay out of reach. The mounts come back on their own when the other computer wakes up or returns to the network.
+Mounts chosen folders of the user's Mac or Linux PC on the server over SSHFS, so Hermes can read and edit project files without copying them. The mounts return when the other computer wakes or reconnects.
+
+> This is a trusted-computer workflow, not an access boundary. The folder list limits what is mounted, not what the SSH key can reach. The key below permits login as the remote user, with that user's normal permissions, and these mounts are writable and follow remote symlinks. Use this setup only if you trust the server with that account. For restricted access, use a separately confined account or export; do not reuse this account key for read-only Brain intake.
 
 Docs: https://github.com/libfuse/sshfs
 
@@ -70,7 +124,7 @@ Docs: https://github.com/libfuse/sshfs
    ## Your turn
    On the computer whose folders Hermes should reach:
    1. Turn on SSH login.
-      Mac: System Settings > General > Sharing > Remote Login: on. Click (i), turn on "Allow full disk access for remote users" (needed for Desktop, Documents and Downloads), and allow only your user.
+      Mac: System Settings > General > Sharing > Remote Login: on. Allow only the account you intend to use. Leave full disk access off unless you explicitly need protected directories and accept the broader access it grants.
       Linux: sudo apt install openssh-server
    2. Add the server's key: append this line to ~/.ssh/authorized_keys on that computer:
       <the public key above>
@@ -113,30 +167,17 @@ Rollback: `systemctl --user disable --now remote-mount`, delete the two files an
 
 Add a phone, a second computer or a tablet to the brain at any time: repeat phase 05 step 5.6 for the new device. On a phone, Syncthing-Fork (Android) or Möbius Sync (iPhone) plus Obsidian work the same way; keep the brain folder "Receive Only" there too.
 
-## Steadway: model health checks for Hermes
-
-Steadway tests every model Hermes has keys for on a schedule, reports which ones still work, and can repair Hermes' fallback list when one breaks. It has its own repo and install guide; follow those, then add the Homebase pieces below.
-
-Repo and docs: https://github.com/XBEAST1/steadway (install: `docs/deployment.md` there).
-
-- Use its tailnet setup: `STEADWAY_ACCESS_MODE=tailscale`, `STEADWAY_PUBLIC_ORIGIN=https://{{TS_HOST}}:8447`, `STEADWAY_OPERATOR_LOGIN=<the user's Tailscale login email>` (ask the user; `tailscale status --json | jq -r '.User[] | .LoginName'` lists the logins), port 8765 on `127.0.0.1`. Without the operator login the service does not start. Publish it: `tailscale serve --bg --https=8447 http://127.0.0.1:8765`.
-- Homepage card in the `AI` group:
-  ```
-      - Steadway:
-          icon: mdi-heart-pulse
-          href: https://{{TS_HOST}}:8447
-          description: Model health checks
-  ```
-  No status dot: Steadway answers plain probes with 403 by design, so a `siteMonitor` would always show red.
-
 ## Agent Reach: read X, Reddit, GitHub and any page
 
-Lets Hermes read real posts and comments instead of search snippets. Both tools below install with `uv`, which the Hermes installer already put in `~/.local/bin`.
+Lets Hermes read real posts and comments instead of search snippets. Both tools below install with `uv`. If `uv` is missing from PATH, use the Hermes-managed executable under `~/.hermes/tools/uv-*/uv`, or install it from the [uv documentation](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```
-uv tool install agent-reach     # or follow github.com/Panniantong/Agent-Reach
+uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
+agent-reach setup
 agent-reach doctor
 ```
+
+Docs: https://github.com/Panniantong/Agent-Reach/blob/main/docs/install.md
 
 Report which platforms `doctor` shows as working. X and Reddit need a login and rate-limit bots: tell the user to use a spare account, never their main one.
 

@@ -68,7 +68,7 @@ Write `~/.hermes-homebase/final-report.md` (mode 600) and show it to the user. K
 <the summary line of the health check, and every WARN with its one-line explanation>
 
 ## What runs on its own
-- Every night: brain digest 22:30, ingest 23:00, backup 03:00; Hermes snapshot 04:00.
+- Daily: optional Brain notes report 21:00, digest 22:30, ingest 23:00, private backup 03:00, Hermes snapshot 04:00, and Brain health 06:00 (quiet unless action is needed).
 - Sundays 10:00: brain check with questions for you.
 - Beszel alerts, if you turned on notifications.
 

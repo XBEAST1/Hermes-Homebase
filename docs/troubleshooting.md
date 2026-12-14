@@ -45,7 +45,7 @@ Check that your user ID is in the allowlist (`grep -c '^DISCORD_ALLOWED_USERS=.\
 
 ### The Desktop app shows an old avatar
 
-The Desktop app keeps a profile's picture once it has shown it, and does not fetch it again when the file on the server changes. The server side is right if `sha256sum ~/.hermes/assets/avatar.png` (or `~/.hermes/profiles/<name>/assets/avatar.png`) matches the picture in `~/.hermes/avatars/` that `assigned.json` names. To update the app: copy that picture to the computer, then in the Desktop app open the agent's settings, choose the avatar, Upload, and pick the file. New profiles are not affected: their first picture is the one from the set.
+The Desktop app keeps a profile's picture once it has shown it, and does not fetch it again when the file on the server changes. The server side is right if `sha256sum ~/.hermes/assets/avatar.png` (or `~/.hermes/profiles/<name>/assets/avatar.png`) matches the picture in `~/.hermes/avatars/` that `assigned.json` names. To update the app, copy that picture to your computer. In Hermes Desktop 1.0, open **Chats**, find the agent under **Agents** in the sidebar, and choose **⋯ → Edit…**. In the avatar picker, select **Upload** and choose the file. See the [Hermes avatar guide](https://hermesagent.com/docs/user-guide/bot-mode#avatars). New profiles are not affected: their first picture is the one from the set.
 
 ## Phase 05: the brain
 
@@ -55,7 +55,15 @@ Someone (or an app, e.g. Obsidian creating `Untitled.canvas`) changed a file in 
 
 ### A note stays in the inbox
 
-The ingest blocked it because it contains sensitive data (see the `blocked` entry in `log.md`), or it was saved less than two minutes before the run. Remove the private details and save it again as a new file; the next ingest picks it up.
+Run `python3 ~/.hermes/scripts/brain_receipts.py scan` on the server. A note may be too recent, deferred to another batch, a byte-identical duplicate, or blocked by the sensitivity check. Check `log.md` for a filename-only `blocked` entry. Replace blocked intake with a new sanitized file; do not force it into `raw/`.
+
+### Brain intake pending or hash drift
+
+Use `hermes cron runs <ingest ID> --limit 5`, then `python3 ~/.hermes/scripts/brain_receipts.py scan` and `python3 ~/.hermes/scripts/brain_receipts.py verify`. For a pending claim, compare its source hash, final path, wiki diff and log. If the completed edits can be verified, run the normal ingest job again to finish the exact claim and receipt; it must not repeat the page edits. If it is unclear what was written, preserve the claim and note, pause maintenance, and reconcile with the owner. Do not delete the pending JSON to get a green check. An unresolved claim prevents backup. For hash drift, compare the archived source to the verified Git copy; never edit the expected hash to hide drift. Legacy sources without receipts are not hash mismatches.
+
+### The optional notes source did not report
+
+The first run seeds a baseline; changing the source directory does the same. Later runs produce no note if nothing changed in scope. Confirm `BRAIN_NOTES_PATH` names a readable directory and, if using a remote mount, that `mountpoint -q "$BRAIN_NOTES_MOUNT"` succeeds. If the mount was unavailable, the old baseline is retained; the next reachable scan reports changes since the last successful scan. An observed change does not establish when an edit was made or how long it took.
 
 ### The backup fails with "Permission denied (publickey)"
 

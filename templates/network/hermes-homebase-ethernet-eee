@@ -1,0 +1,70 @@
+#!/bin/sh
+# Run at boot and after ifupdown brings up an interface.
+export LC_ALL=C
+
+case "${1:-}" in
+    ''|--check) mode="${1:-apply}" ;;
+    *) printf 'Usage: %s [--check]\n' "$0" >&2; exit 2 ;;
+esac
+
+configure_eee() {
+    device_path=$1
+    [ -e "$device_path/device" ] || return 0
+    [ "$(cat "$device_path/type" 2>/dev/null)" = 1 ] || return 0
+    [ ! -d "$device_path/wireless" ] && [ ! -e "$device_path/phy80211" ] || return 0
+    interface=${device_path##*/}
+
+    settings=$(timeout 5s /usr/sbin/ethtool --show-eee "$interface" 2>&1) || {
+        case "$settings" in
+            *'Operation not supported'*|*'not supported'*)
+                printf '%s: EEE unsupported\n' "$interface"
+                return 0
+                ;;
+        esac
+        printf '%s: could not read EEE settings: %s\n' "$interface" "$settings" >&2
+        return 1
+    }
+
+    case "$settings" in
+        *'EEE status: disabled'*)
+            printf '%s: EEE disabled\n' "$interface"
+            return 0
+            ;;
+        *'EEE status: not supported'*)
+            printf '%s: EEE unsupported\n' "$interface"
+            return 0
+            ;;
+        *'EEE status: enabled'*)
+            if [ "$mode" = --check ]; then
+                printf '%s: EEE is enabled\n' "$interface" >&2
+                return 1
+            fi
+            ;;
+        *)
+            printf '%s: unrecognized EEE status\n' "$interface" >&2
+            return 1
+            ;;
+    esac
+
+    timeout 5s /usr/sbin/ethtool --set-eee "$interface" eee off || {
+        printf '%s: could not disable EEE\n' "$interface" >&2
+        return 1
+    }
+    if ! timeout 5s /usr/sbin/ethtool --show-eee "$interface" | grep -Fq 'EEE status: disabled'; then
+        printf '%s: could not verify that EEE is disabled\n' "$interface" >&2
+        return 1
+    fi
+    printf '%s: EEE disabled\n' "$interface"
+}
+
+# An ifupdown hook must not fail the interface bring-up if an EEE change fails.
+if [ "$mode" = apply ] && [ -n "${IFACE:-}" ]; then
+    [ "$IFACE" = --all ] || configure_eee "/sys/class/net/$IFACE" || :
+    exit 0
+fi
+
+status=0
+for device in /sys/class/net/*; do
+    configure_eee "$device" || status=1
+done
+exit "$status"

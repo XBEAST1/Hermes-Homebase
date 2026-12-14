@@ -14,7 +14,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Optional Uptime Kuma template for phase 06.
 - Phase 04 (Hermes Agent: install, providers with fallbacks, gateway service, Discord by default, web chat on the tailnet, smart approvals with a deny list, daily state snapshots) with the Hermes settings script, `.env` reference and backup timer.
 - Phase 05 (the brain, also usable on its own): vault templates, Obsidian settings, Syncthing over Tailscale, the four nightly jobs with their scripts and prompts, private git backup with a deploy key, and the self-report prompt for the first fill.
-- Phase 06 (Uptime Kuma, remote folder mounts, more brain devices, Steadway) with the remote-mount script and service; phase 99 with a read-only health check script (`tools/healthcheck.sh`); docs for architecture, security, adding apps, updating (with a drift-check prompt), FAQ and more troubleshooting.
+- Phase 06 (Uptime Kuma, remote folder mounts, more brain devices) with the remote-mount script and service; phase 99 with a read-only health check script (`tools/healthcheck.sh`); docs for architecture, security, adding apps, updating (with a drift-check prompt), FAQ and more troubleshooting.
 - README: how the brain works, with diagrams of the server, the brain's data flow, one day of brain jobs and the setup phases; contact and support.
 - Phase 05 matches the reference brain in full: the four Obsidian community plugins, hotkeys and appearance, 30-day versioning on server and devices, low reasoning effort for the agent jobs, first-fill reports kept in `raw/self-reports/` and `raw/notes/`, a private-repo check before the first push, job test runs with checks of their effects, sync tests in both directions, a demo for other AIs, and setup for more Hermes profiles.
 - Hermes Desktop app connection to the server's web chat (phase 04).
@@ -26,10 +26,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Optional zsh terminal (phase 06): Oh My Zsh, a Starship prompt with the Debian logo, zoxide, fzf, eza, autosuggestions and syntax highlighting, with templates in `templates/terminal/`.
 
 ### Changed
+- Brain now matches the six-job reference setup: optional notes-vault snapshots, coverage-aware Hermes digest, serialized maintenance, byte-verified receipts and quiet health checks. See Phase 05 and the upgrade guide for inbox-safe backups and migration without a history rewrite.
 - Compressed swap (zram) and lid handling now apply to every machine (phase 01).
 - The weather widget is on by default; the Arcane live-count widget is gone (phase 03).
 
 ### Fixed
 - Laptops without a detected battery now get lid handling too (phase 01).
 - The health check verifies key-only SSH without needing sudo.
-- Steadway's required operator login is listed (phase 06).

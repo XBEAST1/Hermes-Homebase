@@ -1,7 +1,7 @@
 .stfolder/
 .stversions/
-inbox/.stfolder/
-inbox/.stversions/
+# Unreviewed intake syncs between devices, but is never backed up to Git.
+/inbox/
 .obsidian/.stfolder/
 .obsidian/.stversions/
 .obsidian/workspace*.json

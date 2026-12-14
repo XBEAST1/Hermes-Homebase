@@ -1,10 +1,17 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/NousResearch/hermes-agent/2e77d637ce498629bc1d28f7e6641302a6df151f/apps/docs/public/img/logo-dark.png">
+    <img src="https://raw.githubusercontent.com/NousResearch/hermes-agent/2e77d637ce498629bc1d28f7e6641302a6df151f/apps/docs/public/img/logo.png" alt="Hermes Agent logo" width="96">
+  </picture>
+</p>
+
 # Hermes Homebase
 
 ![status: beta](https://img.shields.io/badge/status-beta-orange) ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 Your own AI home server: [Hermes Agent](https://hermes-agent.nousresearch.com/docs), a self-maintaining memory vault, and a monitored Docker stack, built for you by your coding agent.
 
-This is the blueprint of the home server I run every day. Every phase, template and job script in this repo comes from that machine and was tested on it, so following it gives you the same setup, including the same AI brain.
+This blueprint follows the home server I run every day. The Brain templates and jobs reproduce its workflow with your own devices, accounts and data.
 
 > Independent project. Not made by or affiliated with Nous Research.
 
@@ -18,9 +25,9 @@ This is the blueprint of the home server I run every day. Every phase, template 
 | **Monitoring** | [Beszel](https://beszel.dev) (system metrics and alerts), [Dozzle](https://dozzle.dev) (live container logs). Optional: [Uptime Kuma](https://github.com/louislam/uptime-kuma) (uptime checks with phone alerts). |
 | **Start page** | [Homepage](https://gethomepage.dev): every service with a live status dot, plus CPU, memory, disk and temperature. |
 | **Hermes Agent** | An always-on personal AI agent you can talk to from Discord, Telegram, the terminal or the web. |
-| **The brain** | An Obsidian vault that Hermes maintains as an LLM Wiki: it reads your notes and chats every night, updates the wiki, backs it up to a private git repo, and syncs it to your devices with Syncthing. Any AI can read it through one `AGENTS.md` file. |
+| **The brain** | A server-owned Obsidian wiki with a two-way inbox, source receipts, scheduled maintenance and health checks, Syncthing to your devices, and a private Git backup. |
 
-Everything is private: services listen only on your [Tailscale](https://tailscale.com) network, nothing is exposed to the internet.
+Homebase dashboards and sync are private to your [Tailscale](https://tailscale.com) network. Configured model providers, chat delivery and the private Git host are external services; see [security](docs/security.md).
 
 ```mermaid
 flowchart TB
@@ -50,92 +57,57 @@ flowchart TB
     vault -->|nightly push| backup
 ```
 
-## How the brain works
+## How the Brain works
 
-The brain is the heart of Homebase: a personal wiki about you (who you are, your projects, tools, preferences and what you worked on) that Hermes keeps up to date by itself. Hermes reads it before answering personal questions, and any other AI can read it too.
+The Brain is a personal Markdown wiki, not a transcript dump. It tracks your preferences, projects, decisions and recent work, with sources you can check. **The Linux server owns the wiki.** Hermes' default profile runs maintenance; its other profiles and tools such as Codex or Claude Code can read the wiki and contribute a new note to `inbox/`, but they do not edit published pages.
 
-It follows three rules:
+### What you need
 
-- **One writer.** Only Hermes' brain jobs edit wiki pages. You, your other AIs and normal Hermes chats only drop notes into `inbox/`. That keeps the wiki consistent, and every fact traceable to a source.
-- **Nothing is lost.** After a note is read, it moves unchanged to `raw/YYYY/MM/`, and every page lists the sources it came from. Contradictions are kept side by side with their dates instead of being overwritten.
-- **No secrets.** A note that contains passwords, keys or account numbers is not ingested. It stays in `inbox/` and the job tells you about it.
+| Component | Role |
+|---|---|
+| **Always-on Linux server** | Debian 13 is the reference. Runs the Hermes gateway and cron, Syncthing and Git. It holds `~/brain`, the authoritative vault. Install Hermes with a working model provider; Obsidian, Docker, a GPU and a Raspberry Pi are not required for Brain itself. |
+| **Mac or another computer** | Runs Obsidian and Syncthing. Open the mirrored vault (`~/Brain` on the reference Mac) in Obsidian. Phone or tablet readers are optional. |
+| **Private device network** | The reference uses Tailscale for Syncthing, with discovery and relays disabled and the admin GUI on loopback. No public sync or Obsidian Sync subscription is needed. |
+| **Private Git repo** | GitHub on the reference setup. The server uses a write-enabled SSH deploy key scoped to that repo. It is a backup of published files, not the transport to the Mac and not a full-server backup. |
+| **Optional source and alerts** | You can opt in to a read-only report from a Markdown directory you control. It can be on the server or on a separate read-only export with credentials restricted to that directory. Discord receives results and alerts on the reference; Telegram or local-only delivery also works. |
 
-### Where knowledge comes from and where it goes
-
-```mermaid
-flowchart TD
-    you["You<br/>notes written in Obsidian"] --> inbox
-    ais["Your other AIs<br/>ChatGPT, Claude, Codex, ..."] --> inbox
-    chats["Your Hermes chats<br/>all profiles"] -->|"22:30 brain-daily-digest<br/>keys and emails redacted"| inbox
-
-    inbox["inbox/<br/>new notes"] -->|"23:00 brain-nightly-ingest"| ingest{"Hermes with the llm-wiki skill<br/>follows SCHEMA.md"}
-    ingest -->|creates and updates| pages["Wiki pages<br/>me, projects, people, topics, tools,<br/>work activity, index, log"]
-    ingest -->|moves the note, unchanged| raw[("raw/YYYY/MM<br/>original sources")]
-    ingest -->|secrets found| blocked["Stays in inbox/<br/>logged as blocked"]
-
-    lint["Sunday 10:00 brain-weekly-lint"] -->|"fixes links, tags, index<br/>asks you questions"| pages
-
-    pages -->|"03:00 brain-backup"| backup[("Private git repo")]
-    pages -->|"Syncthing, read-only"| obsidian["Obsidian on your devices"]
-    pages -->|"read before personal questions"| readers["Hermes and any AI<br/>through AGENTS.md"]
-```
-
-### One day in the brain
+### Where knowledge goes
 
 ```mermaid
-sequenceDiagram
-    actor You
-    participant Inbox as inbox/
-    participant Hermes
-    participant Wiki as Wiki pages
-    participant Repo as Private repo
-
-    You->>Inbox: drop notes, any device, any time
-    Note over Hermes: 22:30 brain-daily-digest
-    Hermes->>Inbox: one note summarizing the day's chats
-    Note over Hermes: 23:00 brain-nightly-ingest
-    Hermes->>Inbox: read each note, oldest first
-    Hermes->>Wiki: create or update pages, index, log
-    Hermes->>Hermes: archive each note to raw/YYYY/MM
-    Hermes-->>You: short report in chat, only when it did something
-    Note over Hermes: 03:00 brain-backup
-    Wiki->>Repo: commit and push
-    Note over Hermes: Sunday 10:00 brain-weekly-lint
-    Hermes->>Wiki: fix broken links, tags, index
-    Hermes-->>You: open issues and questions for you
+flowchart LR
+    Device["Obsidian / other AIs"] <-->|"two-way intake"| Inbox["Server inbox/"]
+    Notes["Optional Markdown directory"] -->|"read-only change report"| Inbox
+    Chats["Hermes conversations"] -->|"coverage-window digest"| Inbox
+    Inbox -->|"review and claim SHA-256"| Ingest["Default Hermes maintainer"]
+    Ingest -->|"updates and cites"| Wiki["Wiki pages + index + log"]
+    Ingest -->|"same source bytes + receipt"| Raw["raw/ + _meta/ingestion/"]
+    Wiki -->|"receive-only mirror"| Device
+    Raw -->|"receive-only mirror"| Device
+    Wiki --> Backup[("Private Git backup")]
+    Raw --> Backup
 ```
 
-| Job | When | Kind | What it does |
-|---|---|---|---|
-| `brain-daily-digest` | 22:30 | script | Summarizes the last 24 hours of Hermes chats (every profile) into one inbox note. Silent unless it fails. |
-| `brain-nightly-ingest` | 23:00 | agent | Turns inbox notes into wiki pages, updates `index.md`, `log.md`, `me.md` and the work-activity log, archives the notes to `raw/`. Reports in chat only when it did something. |
-| `brain-weekly-lint` | Sunday 10:00 | agent | Checks links, tags, stale projects and contradictions, fixes the safe issues, and ends with questions for you. |
-| `brain-backup` | 03:00 | script | Commits and pushes the vault to your private repo. Silent unless it fails. |
+There are three Syncthing shares. `brain` sends published pages, archives and receipts **server → devices**. `brain-inbox` is **two-way**, so contributions arrive on the server and disappear from the inbox after processing. `brain-obsidian` is also **two-way** for shared themes, plugins and settings; per-device workspace files stay local. The Mac mirror is not a Git checkout. The reference keeps 30 days of synced versions on the client and 30 days for the two-way shares on the server. This is a short-term safety net, not a replacement for Git. Edit an original notes project where it lives; to correct the wiki, drop a note into `inbox/`.
 
-Times are in your timezone. The jobs run on your cheap cron model with Hermes' fallback chain, so one provider outage does not stop the night's run.
+| Job | Reference time (PKT) | What it does |
+|---|---|---|
+| `brain-notes-vault-report` | 21:00 daily | First run establishes a baseline. Later runs report added, changed or missing paths from approved technical Markdown folders. No original note body is copied. An unreachable scan does not advance the baseline. |
+| `brain-daily-digest` | 22:30 daily | Summarizes eligible user/assistant messages across Hermes profiles, with explicit start/end timestamps and a last-success cursor. It excludes tool messages and cron/subagent runs. It uses pattern-based redaction before a model call; that is not a guarantee against all sensitive text. |
+| `brain-nightly-ingest` | 23:00 daily | Reviews inbox notes, updates supported facts and citations, and archives approved sources unchanged. Blocked inputs stay in the inbox. Each newly ingested source gets a SHA-256 receipt. |
+| `brain-backup` | 03:00 daily | Commits approved vault paths to the private repo. Unreviewed inbox notes are never staged, and unresolved intake stops the backup rather than publishing partial work. Older commits are not rewritten. |
+| `brain-health` | 06:00 daily | Quiet if healthy; alerts on failed or stale jobs, lingering intake, interrupted ingest and archive hash drift. |
+| `brain-weekly-lint` | Sunday 10:00 | Checks links, tags, index, source hashes, stale projects and contradictions. Fixes mechanical issues, but doesn't guess project status. |
 
-### What is inside the vault
+The six jobs share one default-profile scheduler lane. New installs can use their own IANA timezone. The notes report and health check do not call a model; the digest and the two agent maintenance jobs do. Codex/Claude transcript harvesting, offline `/ask`, and hardware displays aren't part of this setup.
 
-```
-~/brain
-├── AGENTS.md      how any AI reads the brain and adds notes
-├── SCHEMA.md      the rules Hermes follows when it edits the wiki
-├── index.md       catalog of every page
-├── log.md         what every job did, and when
-├── me.md          short profile of you (under 400 words)
-├── entities/      projects, people, organizations, tools
-├── concepts/      topics, plus work-activity.md (dated log of your work)
-├── comparisons/   side-by-side analyses
-├── queries/       saved answers worth keeping
-├── inbox/         new notes waiting for the nightly ingest
-├── raw/           original sources, never edited
-├── _archive/      superseded pages
-└── .obsidian/     shared Obsidian settings
-```
+### What stays in the vault
 
-On your devices the wiki is read-only: Syncthing sends `inbox/` and the Obsidian settings both ways, and everything else only from the server. To change something, write a note into `inbox/` or tell Hermes in chat; the next ingest updates the pages.
+- `AGENTS.md` tells readers how to cite the wiki and contribute. `SCHEMA.md` sets the editorial rules. Start with `me.md`, `index.md`, and the relevant pages.
+- `entities/`, `concepts/`, `comparisons/`, and `queries/` hold the wiki. `concepts/work-activity.md` separates observed work from plans and verified outcomes; a note edit is not evidence of hours worked or a completed task.
+- `inbox/` is temporary intake. `raw/` is approved, immutable evidence. `_meta/ingestion/` holds receipts for newly processed notes; older archives may predate receipts. `log.md` records the actions and final source paths. An interrupted claim is reconciled before edits are repeated.
+- `_archive/` holds superseded wiki pages; `.obsidian/` holds client settings. The public Homebase repo ships templates and jobs, **not** a live vault, transcripts, credentials or runtime state.
 
-To fill an empty brain, phase 05 asks your other AIs what they know about you with one prompt ([prompts/self-report.md](prompts/self-report.md)), and digests your past Hermes chats.
+See [Phase 05](phases/05-brain.md) for setup and device pairing, [updating](docs/updating.md#brain-jobs) for existing installs, and [troubleshooting](docs/troubleshooting.md) for interrupted intake or backup problems. To seed a new vault, optionally start with [reviewed self-reports](prompts/self-report.md).
 
 ## How it works
 
@@ -161,7 +133,7 @@ Accounts:
 - A git host (e.g. GitHub) with one **private** repo for brain backups.
 - Optional: a Discord or Telegram bot for chatting with Hermes from your phone.
 
-Devices: at least one computer with [Obsidian](https://obsidian.md) and [Syncthing](https://syncthing.net) to read the brain. Phones are optional (Syncthing-Fork on Android, Mobius Sync on iOS).
+Devices: see [Brain requirements](#what-you-need) for desktop readers, optional Mac notes reporting and optional phone or tablet mirrors.
 
 Debian 13 is the supported system. Ubuntu may work but is untested.
 
@@ -175,6 +147,8 @@ Debian 13 is the supported system. Ubuntu may work but is untested.
 3. Answer the agent whenever it says "Your turn".
 
 Keep the same coding agent until the end, phase 99. It also installs Hermes and builds the brain, so you do not need to switch to Hermes for the setup. When it is done, Hermes takes over: you chat with it, and it runs the brain's nightly jobs on its own.
+
+**Using Hermes Desktop?** The same chat can run commands on your server or, with your permission, [on your own computer](phases/04-hermes.md#run-commands-on-your-computer-from-desktop-optional).
 
 ## Phases
 
@@ -193,12 +167,12 @@ flowchart LR
 | Phase | Who | What |
 |---|---|---|
 | [00 Install Debian](phases/00-install-debian.md) | you | Headless Debian 13, SSH key, passwordless sudo for setup |
-| [01 Base](phases/01-base.md) | agent | Updates, timezone, key-only SSH, zram, Tailscale |
+| [01 Base](phases/01-base.md) | agent | Updates, network tools, wired EEE policy, timezone, key-only SSH, zram, Tailscale |
 | [02 Docker and Arcane](phases/02-docker-arcane.md) | agent | Docker Engine, Arcane dashboard |
 | [03 Monitoring](phases/03-monitoring.md) | agent | Beszel, Dozzle, Homepage |
 | [04 Hermes](phases/04-hermes.md) | agent | Hermes Agent, providers, chat bot, safety |
-| [05 Brain](phases/05-brain.md) | agent | Vault, Syncthing, nightly jobs, git backup |
-| [06 Optional](phases/06-optional.md) | agent | Uptime Kuma, remote folder mounts, more devices, Steadway, zsh terminal |
+| [05 Brain](phases/05-brain.md) | agent | Vault, device sync, evidence intake, six reference jobs, private backup |
+| [06 Optional](phases/06-optional.md) | agent | Cockpit, Uptime Kuma, remote folder mounts, more devices, Agent Reach, yt-dlp, agent importers, zsh terminal |
 | [99 Final check](phases/99-final-check.md) | agent | Health report and next steps |
 
 ## What you will be asked

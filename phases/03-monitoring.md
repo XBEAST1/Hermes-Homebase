@@ -20,7 +20,7 @@ Every app binds to the Tailscale address (or `127.0.0.1`); `tailscale serve` add
 | Beszel | `{{TS_IP}}:8090` | `https://{{TS_HOST}}:8444` | 03 |
 | Dozzle | `{{TS_IP}}:8081` (container 8080) | `https://{{TS_HOST}}:8445` | 03 |
 | Uptime Kuma (optional) | `{{TS_IP}}:3001` | `https://{{TS_HOST}}:8446` | 06 |
-| Steadway (optional) | `127.0.0.1:8765` | `https://{{TS_HOST}}:8447` | 06 |
+| Cockpit (optional) | `127.0.0.1:9090` | `https://{{TS_HOST}}:8447` | 06 |
 | Hermes web chat | `127.0.0.1:9120` | `https://{{TS_HOST}}:8448` | 04 |
 | Homepage socket proxy | `127.0.0.1:2375` | none (internal) | 03 |
 

@@ -19,7 +19,7 @@ No. Leave out the `brain` module in phase 01. Hermes works without it.
 On purpose: only Hermes' brain jobs edit pages, so every fact keeps its source and date. Write a note into `inbox/` (or tell Hermes in chat), and the next ingest updates the page. If you edited a page by accident, Syncthing shows "Locally Changed" on that folder; "Revert Local Changes" restores it.
 
 **What is sent to the cloud?**
-Your messages to Hermes go to the model you chose, as with any AI chat. The brain jobs send that day's chat text and your new notes, with keys, emails and account IDs removed first. See [security.md](security.md#known-trade-offs).
+Hermes chats and model-backed inbox review go to your configured model provider. The conversation digest applies pattern-based redaction; that is not a guarantee. The optional notes-vault changes reporter does not call a model or copy note bodies. Your private Git backup contains approved vault paths, never unreviewed inbox files at the new branch tip. See [security.md](security.md#the-brain).
 
 **Can other AIs use my brain?**
 Yes. Point them at `AGENTS.md` in your vault: it tells them how to read the wiki and how to add notes to the inbox without touching pages.

@@ -34,7 +34,7 @@ projects: [my-project]
 
 - Facts / decisions / changes, each with its original date.
 - What is verified vs proposed vs inferred.
-- Evidence: session IDs, repo + commit, file paths, URLs.
+- Evidence: session IDs, repo + commit, file paths, URLs. For recurring reports include ISO `coverage_start` and `coverage_end` with timezone offsets where available. Do not copy original notes or claim focus time without recorded elapsed durations.
 - Uncertainty and what you could not access.
 ```
 

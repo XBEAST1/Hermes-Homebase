@@ -28,7 +28,7 @@
 - **Tailscale instead of open ports.** Every web app listens on the server's Tailscale address or on `127.0.0.1`. `tailscale serve` adds HTTPS with a valid certificate. Nothing is reachable from the internet or, for most apps, even from the home LAN. Tailscale Funnel (public exposure) is never used by this repo; if you add it for an app, do it on purpose and per app.
 - **One folder per stack.** `~/monitoring` and `~/homepage` each hold a `compose.yaml` and a `.env`. Arcane mounts both, so edits in Arcane, over SSH or by Hermes land in the same files.
 - **Prompts, not scripts.** The phases describe goals, commands, official docs and checks. A coding agent adapts them to the versions it finds. Exact content (compose files, config, the brain's job scripts) ships as templates.
-- **One writer for the brain.** Only Hermes' scheduled brain jobs edit wiki pages. Everyone else, you included, adds notes to `inbox/`. That keeps the wiki consistent and every change traceable to a source in `raw/`.
+- **One writer for the brain.** The default Hermes profile serializes the Brain jobs. The Mac contributes via Syncthing, and the optional mounted technical notes source is read-only.  Only Hermes' scheduled brain jobs edit wiki pages. Everyone else, you included, adds notes to `inbox/`. That keeps the wiki consistent and every change traceable to a source in `raw/`.
 - **State on the server.** `~/.hermes-homebase/state.md` records the phase, the answers and the port plan, so any agent in any new chat can continue.
 
 ## Port plan
@@ -40,7 +40,6 @@
 | Beszel | `<tailscale IP>:8090` | `:8444` |
 | Dozzle | `<tailscale IP>:8081` | `:8445` |
 | Uptime Kuma (optional) | `<tailscale IP>:3001` | `:8446` |
-| Steadway (optional) | `127.0.0.1:8765` | `:8447` |
 | Hermes web chat | `127.0.0.1:9120` | `:8448` |
 | Homepage socket proxy | `127.0.0.1:2375` | none |
 | Syncthing | `:22000` (device-authenticated) | GUI `127.0.0.1:8384` only |

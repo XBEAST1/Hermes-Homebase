@@ -1,0 +1,4 @@
+#!/bin/sh
+# NetworkManager can already be in use on an existing Debian installation.
+[ "${2:-}" = up ] || exit 0
+IFACE=$1 exec /usr/local/sbin/hermes-homebase-ethernet-eee

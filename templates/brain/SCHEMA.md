@@ -33,6 +33,7 @@ raw/             immutable sources
   YYYY/MM/       processed inbox files, archived byte-for-byte
 _archive/        superseded pages (not indexed)
 _meta/           setup notes and other operational files (not indexed)
+  ingestion/   full-file SHA-256 receipts for approved sources
 ```
 File names: lowercase, hyphens, no spaces (`my-project.md`). Ignore dot-files and dot-folders everywhere (`.stfolder`, `.stversions`, `.stignore`).
 
@@ -86,13 +87,11 @@ Never store: passwords, API keys, tokens, private keys, connection strings, paym
 If a source contains such data: stop processing that source, leave it in `inbox/`, record only its filename in `log.md` as `blocked`, and mention it in the run summary. Never copy the values, never silently redact the original. The owner supplies a sanitized replacement.
 
 ## Ingest (inbox) workflow
-1. Orient: read `SCHEMA.md`, `index.md`, last 30 entries of `log.md`.
-2. Snapshot `inbox/` at run start (skip dot-files). If empty, finish quietly.
-3. For each file, oldest first: check sensitivity; read; check existing pages (search before creating); create or update pages per the thresholds below; bump `updated`; cite the file's final archive path in `sources`.
-4. Update `concepts/work-activity.md` for any dated work in the source; merge duplicate evidence reported by several sources.
-5. Move the processed file unchanged to `raw/YYYY/MM/` (YYYY/MM from the file name date, else today). First-fill reports go to their own folders: names ending in `-self-report.md`, `-history-report.md` or `-memory-snapshot.md` to `raw/self-reports/`, names ending in `-notes-report.md` to `raw/notes/`. Never overwrite: on a name clash append `-2`, `-3`. Inbox files stay byte-identical: never add frontmatter to them; their provenance lives in `log.md` and the pages' `sources:`.
-6. Update `index.md` (sections, counts, date) and `me.md` if the profile changed.
-7. Append one `log.md` entry per source listing pages created/updated and anything blocked.
+1. Read `SCHEMA.md`, `index.md` and recent `log.md`. Use the receipt helper's stable inbox snapshot; skip conflicts, hidden files and newly written files.
+2. Check sensitivity before claiming. Only claim one verified SHA-256 at a time. Existing receipts identify exact duplicates; do not edit pages for them. On interruption, reconcile a pending claim and existing edits before starting another one.
+3. Use the claim's exact final path to cite supported changes. Update relevant pages, activity, index and profile only as needed. Deduplicate across sources. Keep actual logged focus time separate from completed work and total hours. Observed note changes do not by themselves establish either.
+4. Append one `ingest` log entry with `- Source: <final path>`, and the actual edited pages or why none changed. The helper then archives the same bytes without overwrite, verifies SHA-256, records a receipt and removes the completed inbox copy. Regular sources go to `raw/YYYY/MM/`; first-fill reports use `raw/self-reports/` or `raw/notes/`. Keep originals immutable.
+5. Unreviewed or blocked material must never be published or committed to Git. Older archives without receipts are not evidence that original bytes were verified.
 
 ## Page thresholds
 - Create a page when an entity/topic is central to one source or appears in 2+ sources.
@@ -104,7 +103,7 @@ If a source contains such data: stop processing that source, leave it in `inbox/
 Sections: Me, Projects (Active, Paused, Done, Uncertain), Orgs, People, Topics, Tools & Setup, Activity, Comparisons, Queries. One line each: `[[page]]` plus a one-line summary. Header shows last updated date and knowledge-page count (operational files, `_meta/` and `_archive/` excluded).
 
 ## Lint (weekly)
-Check: me.md length and freshness, broken links, orphans, index coverage, frontmatter and tags vs taxonomy, project status consistency between pages and index, contradictions, pages over 200 lines, `active` projects with `updated` older than 60 days (flag, ask the owner, never change status), leftover inbox files, files in `raw/` that are not cited anywhere. Append `## [YYYY-MM-DD] lint | N issues` to the log and return a short severity-ordered summary, ending with up to 5 "Questions for you" about the owner's own projects (side-project, setup, tools) whose answers would resolve contradictions or uncertain statuses. Never ask about office projects.
+Check: me.md length and freshness, broken links, orphans, index coverage, frontmatter and tags vs taxonomy, project status consistency between pages and index, contradictions, pages over 200 lines, `active` projects with `updated` older than 60 days (flag, ask the owner, never change status), leftover inbox files, files in `raw/` that are not cited anywhere, and receipt hash drift. Do not edit the vault during an unresolved intake claim. Append `## [YYYY-MM-DD] lint | N issues` to the log and return a short severity-ordered summary, ending with up to 5 "Questions for you" about the owner's own projects (side-project, setup, tools) whose answers would resolve contradictions or uncertain statuses. Never ask about office projects.
 
 ## Log format
 `## [YYYY-MM-DD] action | subject` then bullets. Always append new entries at the end of the file, so the log stays in date order. Actions: create, ingest, update, lint, archive, blocked. Rotate to `log-YYYY.md` past 500 entries.

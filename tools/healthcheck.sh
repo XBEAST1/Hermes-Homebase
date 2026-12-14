@@ -103,9 +103,21 @@ if [ -d "$B" ]; then
   [ "$n" -eq 0 ] && say PASS "brain inbox" "nothing older than a day" || say WARN "brain inbox" "$n note(s) waiting over a day (blocked? see log.md)"
   last=$(grep -E '^## \[' "$B/log.md" | tail -1); say PASS "brain log" "${last:-empty}"
   if git -C "$B" rev-parse --git-dir >/dev/null 2>&1; then
-    c=$(git -C "$B" log -1 --format=%ct origin/main 2>/dev/null || echo 0); age=$(( ( $(date +%s) - c ) / 3600 ))
-    [ "$age" -le 36 ] && say PASS "brain backup" "last push ${age} h ago" || say FAIL "brain backup" "last push ${age} h ago"
+    if git -C "$B" check-ignore --no-index -q inbox/__check__.md && [ -z "$(git -C "$B" ls-files -- inbox/)" ]; then
+      say PASS "brain backup scope" "inbox ignored and untracked"
+    else
+      say FAIL "brain backup scope" "inbox is not excluded; see docs/updating.md"
+    fi
+    local_head=$(git -C "$B" rev-parse --verify HEAD 2>/dev/null || true)
+    tracked_head=$(git -C "$B" rev-parse --verify origin/main 2>/dev/null || true)
+    if [ -n "$local_head" ] && [ "$local_head" = "$tracked_head" ]; then
+      say PASS "brain backup ref" "matches local origin/main cache; use cron history for backup freshness"
+    else
+      say WARN "brain backup ref" "local HEAD differs from the cached origin/main or backup not initialized"
+    fi
   fi
+  brain_state="${BRAIN_JOB_STATE:-${HERMES_HOME:-$HOME/.hermes}/state/brain}"
+  [ ! -f "$brain_state/pending-ingest.json" ] || say WARN "brain intake" "unresolved claim; see docs/troubleshooting.md"
   if has syncthing && [ "$(systemctl --user is-active syncthing 2>/dev/null)" = active ]; then
     say PASS "syncthing" "active"
     conn=$(syncthing cli show connections 2>/dev/null | grep -c '"connected": true'); total=$(syncthing cli show connections 2>/dev/null | grep -c '"connected":')
@@ -117,14 +129,9 @@ if [ -d "$B" ]; then
 fi
 
 U="$HOME/.config/systemd/user"
-if [ -f "$U/remote-mount.service" ] || [ -f "$U/steadway.service" ]; then
+if [ -f "$U/remote-mount.service" ]; then
   echo "== Optional"
-  if [ -f "$U/remote-mount.service" ]; then
-    [ "$(systemctl --user is-active remote-mount)" = active ] && say PASS "remote mounts" "$(findmnt -t fuse.sshfs -n | wc -l) folder(s) mounted" || say WARN "remote mounts" "service not active (computer asleep?)"
-  fi
-  if [ -f "$U/steadway.service" ]; then
-    [ "$(systemctl --user is-active steadway)" = active ] && say PASS "steadway" "active" || say FAIL "steadway" "not active: journalctl --user -u steadway -n 20"
-  fi
+  [ "$(systemctl --user is-active remote-mount)" = active ] && say PASS "remote mounts" "$(findmnt -t fuse.sshfs -n | wc -l) folder(s) mounted" || say WARN "remote mounts" "service not active (computer asleep?)"
 fi
 
 echo "== Summary: $pass passed, $warn warnings, $fail failed"

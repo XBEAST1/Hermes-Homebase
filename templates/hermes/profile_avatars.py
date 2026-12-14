@@ -1,28 +1,26 @@
 #!/usr/bin/env python3
-"""Give every Hermes profile its own avatar from the Hermes Homebase set.
-
-The main (default) agent gets the first picture; each profile created later gets
-the next unused one, in creation order. A profile is assigned once: if the user
-changes its avatar afterwards, that choice is kept. Deleting a profile frees its
-picture; renaming a profile keeps it. Profiles beyond the size of the set keep
-Hermes' generated avatar.
-
-Runs from hermes-profile-avatars.path whenever ~/.hermes/profiles changes, and
-once at setup. Usage: profile_avatars.py [--wait SECONDS[,SECONDS...]]
-With several waits it runs one pass after each, because creating a profile takes a
-while and the path unit does not fire again while this script is still running.
-"""
+"""Assign Homebase avatars when profiles appear and preserve later selections."""
+import argparse
+import fcntl
 import hashlib
 import json
 import os
-import shutil
-import sys
+import tempfile
 import time
 from pathlib import Path
 
 HERMES = Path(os.environ.get("HERMES_ROOT", Path.home() / ".hermes"))
 AVATARS = HERMES / "avatars"
 STATE = AVATARS / "assigned.json"
+ROSTER = {
+    "default": "01-teal.png",
+    "coder": "02-blue.png",
+    "business": "05-sepia.png",
+    "researcher": "04-purple.png",
+    "writer": "03-amber.png",
+    "ops": "06-slate.png",
+    "reviewer": "07-grey.png",
+}
 
 
 def digest(path):
@@ -41,43 +39,74 @@ def profiles():
     return [(name, home) for name, home, _ in found]
 
 
-def assign():
-    pictures = sorted(p for p in AVATARS.glob("*.png") if p.is_file())
+def replace_contents(path, contents):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        temporary = Path(tmp.name)
+        try:
+            tmp.write(contents)
+            tmp.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def assign(apply_roster=False):
+    pictures = {p.name: p for p in sorted(AVATARS.glob("*.png")) if p.is_file()}
+    current = profiles()
+    if apply_roster:
+        missing = sorted(ROSTER[name] for name, _ in current if name in ROSTER and ROSTER[name] not in pictures)
+        if missing:
+            raise SystemExit("Missing Homebase avatars: " + ", ".join(missing))
     if not pictures:
         return
-    by_digest = {digest(p): p.name for p in pictures}
+    by_digest = {digest(p): name for name, p in pictures.items()}
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    current = profiles()
     names = {name for name, _ in current}
     state = {name: pic for name, pic in state.items() if name in names}
 
     for name, home in current:
-        if name in state:
-            continue
         avatar = home / "assets" / "avatar.png"
-        # A renamed profile, or one set up by hand, already wears a picture from the set.
-        if avatar.exists() and digest(avatar) in by_digest:
-            state[name] = by_digest[digest(avatar)]
+        current_picture = by_digest.get(digest(avatar)) if avatar.is_file() else None
+        preferred = ROSTER.get(name)
+        if apply_roster and preferred:
+            picture = preferred
+        elif current_picture:
+            state[name] = current_picture
             continue
-        used = set(state.values())
-        free = [p for p in pictures if p.name not in used]
-        if not free:
+        elif name in state:
+            # This profile already received an avatar and can have a custom replacement.
             continue
-        avatar.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(free[0], avatar)
-        state[name] = free[0].name
-        print(f"{name}: {free[0].name}")
+        else:
+            reserved = set(ROSTER.values()) | set(state.values())
+            picture = preferred if preferred in pictures else next(
+                (p for p in pictures if p not in reserved), None
+            )
+            if picture is None:
+                continue
 
-    STATE.write_text(json.dumps(state, indent=2) + "\n")
+        avatar.parent.mkdir(parents=True, exist_ok=True)
+        if current_picture != picture:
+            replace_contents(avatar, pictures[picture].read_bytes())
+            print(f"{name}: {picture}")
+        state[name] = picture
+
+    replace_contents(STATE, (json.dumps(state, indent=2) + "\n").encode())
 
 
 def main():
-    waits = ["0"]
-    if "--wait" in sys.argv:
-        waits = sys.argv[sys.argv.index("--wait") + 1].split(",")
-    for wait in waits:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wait", default="0", help="comma-separated delays before assignment passes")
+    parser.add_argument("--apply-roster", action="store_true", help="restore the chosen avatars for the seven Homebase profiles")
+    args = parser.parse_args()
+    if not AVATARS.is_dir():
+        if args.apply_roster:
+            parser.error(f"avatar directory does not exist: {AVATARS}")
+        return
+    for wait in args.wait.split(","):
         time.sleep(float(wait))
-        assign()
+        with (AVATARS / ".assignment.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            assign(args.apply_roster)
 
 
 if __name__ == "__main__":

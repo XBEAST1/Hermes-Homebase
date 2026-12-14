@@ -36,12 +36,12 @@ Access to `/var/run/docker.sock` equals root on the server.
 ## The brain
 
 - `SCHEMA.md` forbids storing passwords, keys, tokens, payment details, account numbers, health information and private contact details. The ingest job stops on such a note, leaves it in the inbox and tells you.
-- The digest script removes API keys, tokens, private keys, connection strings, emails and long numeric account IDs before any text reaches a model, and again from the model's answer.
-- Backups go to a private repo through a deploy key that opens that one repo only. GitHub's host key is checked against its published fingerprint before the first push.
+- The digest targets common credential, contact and identifier patterns before the model call and again on output. Pattern redaction is not a guarantee. The notes-vault reporter does not call a model or copy note text, but its approved change paths are still private Brain data.
+- Published vault backups go to a private repo through a write-enabled deploy key scoped to that repo, with host verification configured locally. Inbox files are excluded even when ingest leaves them behind; removing history is a separate operation. Keep secrets out of the two-way inbox too: it is synced to devices, and agent-based review may send its contents to the configured model.
 
 ## Known trade-offs
 
-- The nightly digest and ingest send your chat text and notes to the cloud model you chose, after redaction. If you do not want that, skip the `brain-daily-digest` job, or set `cron.model` to a model you run yourself.
+- The nightly digest and ingest use the configured model provider; only the digest applies its own pattern redaction. Skip chat summarization if you don't want that input sent, or configure a local model for the relevant jobs. The notes report and status check do not use a model.
 - Everything runs on one machine. A dead disk loses the containers' data (Arcane, Beszel history, Kuma). The brain survives in its git repo and on your devices; back up the rest yourself if it matters.
 - Monitoring that runs on the server cannot report the server itself being offline. Use a free outside checker for that.
 

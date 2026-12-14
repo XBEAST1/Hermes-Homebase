@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bring a fresh Debian 13 install to a safe, updated, always-on baseline: packages, timezone and hostname, user services that survive reboots, key-only SSH, compressed swap, laptop lid handling, and Tailscale for private remote access.
+Bring a fresh Debian 13 install to a safe, updated, always-on baseline: packages, network utilities, wired Ethernet settings, timezone and hostname, user services that survive reboots, key-only SSH, compressed swap, laptop lid handling, and Tailscale for private remote access.
 
 ## Inputs
 
@@ -49,7 +49,7 @@ What to do:
 Then reply with:
 - Timezone (IANA name, e.g. Europe/Berlin, America/New_York, Asia/Tokyo)?
 - Hostname for the server (lowercase letters, digits, hyphens; current: <hostname>)?
-- Modules: all core modules (base, docker-arcane, monitoring, hermes, brain)? Any optional ones (Uptime Kuma, remote folder mounts, more brain devices, Steadway, zsh terminal)?
+- Modules: all core modules (base, docker-arcane, monitoring, hermes, brain)? Any optional ones (Cockpit, Uptime Kuma, remote folder mounts, more brain devices, Agent Reach, yt-dlp, agent importers, zsh terminal)?
 - Chat platform for Hermes: Discord, Telegram, or none (web and terminal only)?
 - Did you create a DHCP reservation for <ip> in your router (yes / no / can't)?
 - SSH: I will turn off password login and root login. Every device you SSH from needs a key first (phase 00 step 4). Is that done for all of them (yes / list the missing ones)?
@@ -83,6 +83,46 @@ git clone https://github.com/XBEAST1/hermes-homebase.git ~/.hermes-homebase/repo
 ```
 
 Later phases copy templates from here.
+
+### 1.4a Network commands and wired Ethernet power saving
+
+Install `net-tools` for `ifconfig`, `wireless-tools` for `iwconfig`, and `network-manager` for `nmcli`. On a fresh server install the drop-in before the package can start. It limits NetworkManager to Wi-Fi and leaves the wired interfaces and DNS with their existing managers. Preserve the NetworkManager configuration on machines where it is already installed.
+
+```sh
+T="$HOME/.hermes-homebase/repo/templates/network"
+if ! dpkg-query -W -f='${Status}\n' network-manager 2>/dev/null | grep -Fxq 'install ok installed'; then
+    sudo install -D -m 644 "$T/90-homebase-networkmanager.conf" /etc/NetworkManager/conf.d/90-homebase-networkmanager.conf
+fi
+sudo apt-get install -y --no-install-recommends net-tools wireless-tools network-manager wpasupplicant ethtool
+sudo systemctl enable --now NetworkManager.service
+for tool in ifconfig iwconfig; do
+    if [ ! -e "/usr/local/bin/$tool" ] && [ ! -L "/usr/local/bin/$tool" ]; then
+        sudo ln -s "/usr/sbin/$tool" "/usr/local/bin/$tool"
+    fi
+done
+command -v ifconfig iwconfig nmcli
+nmcli device status
+```
+
+On a fresh wired install, `nmcli device status` lists the existing Debian-managed Ethernet interface as `unmanaged`. `iwconfig` reports no wireless extensions for a wired interface.
+
+Disable **Energy-Efficient Ethernet (EEE)** on each physical wired interface whose driver supports it. The script discovers interfaces by type and hardware backing. It leaves Wi-Fi and virtual interfaces alone and skips adapters that report EEE is unsupported. A boot service applies the policy and hooks reapply it when ifupdown or NetworkManager brings an interface up. This targets Ethernet link power saving and keeps the existing speed, duplex and auto-negotiation settings.
+
+Changing EEE on a live interface can briefly renegotiate the link. Use the server console for the first application when available, or enable the service for the next planned reboot if SSH is your only access.
+
+```sh
+sudo install -D -m 755 "$T/hermes-homebase-ethernet-eee" /usr/local/sbin/hermes-homebase-ethernet-eee
+sudo install -D -m 644 "$T/hermes-homebase-ethernet-eee.service" /etc/systemd/system/hermes-homebase-ethernet-eee.service
+sudo install -d /etc/network/if-up.d
+sudo ln -sfn /usr/local/sbin/hermes-homebase-ethernet-eee /etc/network/if-up.d/hermes-homebase-ethernet-eee
+sudo install -D -m 755 "$T/hermes-homebase-ethernet-eee-dispatcher" /etc/NetworkManager/dispatcher.d/90-hermes-homebase-ethernet-eee
+sudo systemctl daemon-reload
+sudo systemctl enable hermes-homebase-ethernet-eee.service
+```
+
+At the console, run `sudo systemctl start hermes-homebase-ethernet-eee.service`. After applying the setting or rebooting, run `sudo /usr/local/sbin/hermes-homebase-ethernet-eee --check` and verify a fresh SSH connection. The check reports `EEE disabled` on supported wired adapters and `EEE unsupported` where the driver lacks the feature. A server without a wired adapter has no adapter entries. Check the service journal if a supported adapter cannot be verified.
+
+Docs: [Debian NetworkManager](https://wiki.debian.org/NetworkManager/), [ethtool](https://manpages.debian.org/trixie/ethtool/ethtool.8.en.html), [ifupdown hooks](https://manpages.debian.org/trixie/ifupdown/interfaces.5.en.html)
 
 ### 1.5 Timezone, hostname, lingering
 
@@ -217,6 +257,8 @@ Docs: https://tailscale.com/kb/1031/install-linux, https://tailscale.com/kb/1081
 | Sudo for setup | `sudo -n true && echo ok` | `ok` (setup rule is removed in phase 99) |
 | Services | `systemctl is-active ssh tailscaled unattended-upgrades` | `active` three times |
 | Auto updates | `apt-config dump \| grep -E 'Periodic::(Update-Package-Lists\|Unattended-Upgrade)'` | both `"1"` |
+| Network commands | `command -v ifconfig iwconfig nmcli; nmcli device status` | all three resolve and the device list loads |
+| Wired EEE | `systemctl is-enabled hermes-homebase-ethernet-eee.service; sudo /usr/local/sbin/hermes-homebase-ethernet-eee --check` | service enabled and EEE disabled on supported wired adapters |
 | Timezone | `timedatectl show -p Timezone --value` | the chosen timezone |
 | Hostname | `hostnamectl --static` | the chosen hostname |
 | Lingering | `loginctl show-user "$USER" -p Linger` | `Linger=yes` |
@@ -234,6 +276,7 @@ Docs: https://tailscale.com/kb/1031/install-linux, https://tailscale.com/kb/1081
 ## Rollback
 
 - SSH locked out: log in on the machine's own keyboard and screen, `sudo rm /etc/ssh/sshd_config.d/10-hermes-homebase.conf && sudo systemctl reload ssh`.
+- Wired EEE: disable `hermes-homebase-ethernet-eee.service` and remove `/etc/network/if-up.d/hermes-homebase-ethernet-eee` and `/etc/NetworkManager/dispatcher.d/90-hermes-homebase-ethernet-eee` to stop applying the policy. From the console, restore the previous EEE setting on the affected interface with `sudo ethtool --set-eee <interface> eee on` if it was enabled before.
 - zram: `sudo apt-get purge systemd-zram-generator && sudo reboot`.
 - Lid: `sudo rm /etc/systemd/logind.conf.d/99-ignore-lid.conf && sudo systemctl kill -s HUP systemd-logind`.
 - Battery limit: `sudo rm /etc/udev/rules.d/90-battery-limit.rules`, then write `100` to the threshold file.

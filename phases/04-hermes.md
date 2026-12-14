@@ -158,9 +158,18 @@ hermes webapp --status            # Serving at http://127.0.0.1:9120
 
 The user opens `https://{{TS_HOST}}:8448` and signs in. Hermes' separate `hermes dashboard` is deprecated in favour of this web chat; do not install it.
 
-The same address connects the Hermes Desktop app on the user's computer to this server. Tell the user: "In Hermes Desktop: Settings > Machines > Add > Remote machine. Name: {{HOSTNAME}}. URL: `https://{{TS_HOST}}:8448`. Sign in with the web chat username and password." Docs: https://hermes-agent.nousresearch.com/docs/user-guide/desktop ("Connecting to a remote backend")
+#### Connect Hermes Desktop 1.0 (redesigned interface)
 
-Add the card to Homepage: in `~/homepage/config/services.yaml` replace `- AI: []` with
+1. In Hermes Desktop on your computer, click the **Settings** gear at the bottom of the left rail. Open **Machines → Saved connections → Add connection** and choose **Remote machine**.
+2. Set **Name** to `{{HOSTNAME}}` and **Machine URL** to `https://{{TS_HOST}}:8448`.
+3. Under **Authentication**, choose **Sign in**, not **Session token**. Click **Sign in** and enter the Webapp username and password in the window that opens.
+4. Click **Save connection**, then **Test** on the saved row. Once it says **Reachable**, open **Agents** in the left rail and select an agent listed under your Homebase machine.
+
+[Official Desktop connection guide](https://hermesagent.com/docs/user-guide/multi-connection-desktop#adding-a-connection-step-by-step)
+
+#### Add the Webapp to Homepage
+
+In `~/homepage/config/services.yaml` replace `- AI: []` with
 
 ```
 - AI:
@@ -172,6 +181,16 @@ Add the card to Homepage: in `~/homepage/config/services.yaml` replace `- AI: []
 ```
 
 Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/webapp-auth
+
+#### Run commands on your computer from Desktop (optional)
+
+After connecting Hermes Desktop to the Homebase gateway, you can let the server-side agent also run commands and work with files on the computer running Desktop. This is separate from the Terminal backend: `terminal.backend: local` means ordinary commands run on the Homebase server, not on your laptop. You do not need to switch the backend to SSH or Docker to use this feature.
+
+1. In the redesigned Desktop interface, open **Agents** in the left rail, select your Homebase agent, then open **Settings → Safety → Your computer → Execution on this computer**. If your redesigned build still uses a single setting for the whole app, open the main **Settings → Machines** page and look for **Your computer** below **Saved connections** instead.
+2. Start with **Ask every time** (the current Desktop default). Choose **Always allow** only for an agent you trust to run actions as your desktop user without a Desktop confirmation. **Off** blocks access through Desktop. This setting belongs to the Desktop app; the Homebase setup does not change it. Keep Homebase's separate `approvals.mode: smart` in place.
+3. From the same chat, ask Hermes to run `uname -s` **on the server** and again **on your computer**. The server call should report `Linux`. On a Mac, approve the second call if prompted; it should report `Darwin` and show a **Your computer** label. If Desktop disconnects, calls targeting your computer fail rather than running on the server.
+
+[Official Desktop execution docs](https://hermesagent.com/docs/user-guide/features/execution-on-this-computer)
 
 ### 4.7 Voice messages (optional)
 
@@ -207,7 +226,7 @@ Snapshots are mode 600 and stay on this machine; Hermes keeps the newest 20 (abo
 
 ### 4.9 Avatars
 
-Every Hermes profile gets its own picture from the Homebase avatar set (`templates/hermes/avatars/`): the same hooded figure in seven colours. The main agent wears teal; each profile created later, by the user, by an agent or in the Desktop app, gets the next free colour (blue, amber, purple, sepia, slate, grey), automatically, within a minute. A profile keeps its picture when renamed, and the user can still pick another one in the Desktop app; a deleted profile frees its colour. From the eighth profile on, Hermes' generated faces are used.
+Homebase reserves one picture for each of its seven named profiles (see 4.10). The watcher chooses the colour by profile name. Later avatar choices are preserved. Extra profiles use Hermes' generated avatars or unused extra PNGs that you add to the set.
 
 ```
 mkdir -p ~/.hermes/avatars ~/.hermes/scripts ~/.config/systemd/user
@@ -219,7 +238,7 @@ systemctl --user enable --now hermes-profile-avatars.path
 python3 ~/.hermes/scripts/profile_avatars.py          # prints: default: 01-teal.png
 ```
 
-`~/.hermes/avatars/assigned.json` records which profile has which colour. Tell the user they can replace the pictures in `~/.hermes/avatars/` with their own (PNG, square) before creating profiles.
+`~/.hermes/avatars/assigned.json` records the Homebase assignments. You can use your own square PNGs by replacing the corresponding files in `~/.hermes/avatars/` before creating profiles. To apply the roster colours to existing profiles, including ones with custom avatars, run `python3 ~/.hermes/scripts/profile_avatars.py --apply-roster`. Clients that already cached an avatar can be updated using the [Desktop avatar troubleshooting steps](../docs/troubleshooting.md#the-desktop-app-shows-an-old-avatar).
 
 ### 4.9a Homebase skills
 
@@ -236,18 +255,45 @@ hermes skills list | grep -E 'homelab-services|linux-host-health'      # both li
 
 Profiles created later with `--clone` copy them.
 
-### 4.10 Profiles (tell the user, do not set up)
+### 4.10 Homebase profiles
 
-v1 uses the single `default` profile. Mention in your report that the user can later add separate personas, each with its own config, memory and skills, for example a coding agent:
+Use the following roster. Each specialist has its own conversations and role. The existing `default` profile handles everyday chat, Discord, and Brain upkeep.
 
+| Profile | Avatar | Role |
+|---|---|---|
+| `default` | Teal | General assistant, Discord, and Brain upkeep |
+| `coder` | Blue | Software development, debugging, and verification |
+|`business` | Sepia | Product planning, pricing, priorities, and business briefs |
+| `researcher` | Purple | Source checks, tool and competitor comparisons, and evidence summaries |
+|`writer` | Amber | Launch posts, landing-page copy, and writing in the owner's voice |
+| `ops` | Slate | Server health, deployments, and maintenance |
+| `reviewer` | Grey | Independent review of changes and release readiness |
+
+Run this as the Hermes user. Cloning uses the default profile's configuration and skills. The gateway serves all seven profiles, and Discord stays on `default`.
+
+```sh
+while IFS='|' read -r name role; do
+    profile_dir="$HOME/.hermes/profiles/$name"
+    if [ ! -f "$profile_dir/config.yaml" ]; then
+        hermes profile create "$name" --clone-from default --description "$role" </dev/null || exit 1
+    fi
+    soul="$profile_dir/SOUL.md"
+    if ! grep -qsFx '## Homebase role' "$soul"; then
+        printf '\n\n## Homebase role\n\n%s\n' "$role" >> "$soul" || exit 1
+    fi
+done <<'ROLES'
+coder|Implement and debug software, work in the owner's repositories, and verify changes with relevant tests.
+business|Help the owner make product and business decisions. Compare options, weigh priorities and pricing, and draft clear briefs.
+researcher|Investigate tools, competitors, and technical or market questions. Prefer primary sources and cite the evidence for each finding.
+writer|Draft launch posts, landing-page copy, and other writing in the owner's voice. Use their examples when available and ask before publishing.
+ops|Monitor the owner's server and services, diagnose problems, and handle authorized deployments and maintenance. Ask before disruptive changes.
+reviewer|Review code and releases independently. Prioritize bugs, regressions, and missing verification, and report findings with evidence.
+ROLES
+python3 ~/.hermes/scripts/profile_avatars.py
+hermes profile list
 ```
-hermes profile create coder --clone     # copies config, keys and skills, not chat history
-coder chat                               # use it from the terminal
-```
 
-It gets the next avatar colour on its own (4.9).
-
-Cloned profiles leave out bot tokens and allowlists. The single gateway serves every profile. If the brain (phase 05) is installed, a new profile needs the brain wiring from phase 05 step 5.3 too; the steps are in [phase 05, "More profiles"](05-brain.md#more-profiles). Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
+Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
 
 ## Checks
 
@@ -265,7 +311,7 @@ Cloned profiles leave out bot tokens and allowlists. The single gateway serves e
 | Homebase skills | `hermes skills list \| grep -cE 'homelab-services\|linux-host-health'` | `2` |
 | Checkpoints, Memory Wiki | `hermes config get checkpoints.enabled`; `hermes plugins list \| grep memory-wiki` | `true`; `enabled` |
 | Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
-| Avatars | `systemctl --user is-active hermes-profile-avatars.path`; `jq -r .default ~/.hermes/avatars/assigned.json` | `active`; `01-teal.png` |
+| Profiles and avatars | `hermes profile list`; `systemctl --user is-active hermes-profile-avatars.path`; `jq . ~/.hermes/avatars/assigned.json` | all seven profiles, an active watcher, and the colours from step 4.10 |
 | Secrets file | `stat -c %a ~/.hermes/.env` | `600` |
 | Chat (user) | user sends "hi" to the bot in a DM | a reply within a minute |
 | Stranger blocked | `grep -c '^DISCORD_ALLOWED_USERS=.\+' ~/.hermes/.env` | `1` |

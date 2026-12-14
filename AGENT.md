@@ -8,12 +8,12 @@ Repository: https://github.com/XBEAST1/hermes-homebase
 
 | Module | Phase | Result |
 |---|---|---|
-| base | [01-base](phases/01-base.md) | Updated Debian, SSH keys only, zram, Tailscale |
+| base | [01-base](phases/01-base.md) | Updated Debian, network tools, wired EEE disabled where supported, SSH keys only, zram, Tailscale |
 | docker-arcane | [02-docker-arcane](phases/02-docker-arcane.md) | Docker Engine (official repo), Arcane dashboard |
 | monitoring | [03-monitoring](phases/03-monitoring.md) | Beszel, Dozzle, Homepage start page |
 | hermes | [04-hermes](phases/04-hermes.md) | Hermes Agent gateway, chat bot, safety settings |
-| brain | [05-brain](phases/05-brain.md) | Obsidian vault kept by Hermes, Syncthing, nightly jobs, git backup |
-| optional | [06-optional](phases/06-optional.md) | Uptime Kuma, remote folder mounts, more devices, Steadway, zsh terminal |
+| brain | [05-brain](phases/05-brain.md) | Obsidian vault kept by Hermes, Syncthing, source receipts, scheduled reports, health checks and private Git backup |
+| optional | [06-optional](phases/06-optional.md) | Cockpit, Uptime Kuma, remote folder mounts, more devices, Agent Reach, yt-dlp, agent importers, zsh terminal |
 | final | [99-final-check](phases/99-final-check.md) | Read-only health check and report |
 
 Phase 00 ([00-install-debian](phases/00-install-debian.md)) is for the human and is already done when you arrive.
