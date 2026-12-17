@@ -257,41 +257,50 @@ Profiles created later with `--clone` copy them.
 
 ### 4.10 Homebase profiles
 
-Use the following roster. Each specialist has its own conversations and role. The existing `default` profile handles everyday chat, Discord, and Brain upkeep.
+Run this step on the **server** as the Hermes user. Desktop is a client: connecting a Mac does not move these profiles to the Mac. The default profile lives at `~/.hermes/`, not `~/.hermes/profiles/default/`. Each specialist lives at `~/.hermes/profiles/<name>/`.
 
-| Profile | Avatar | Role |
+| Profile | Avatar | When to use it |
 |---|---|---|
-| `default` | Teal | General assistant, Discord, and Brain upkeep |
-| `coder` | Blue | Software development, debugging, and verification |
-|`business` | Sepia | Product planning, pricing, priorities, and business briefs |
-| `researcher` | Purple | Source checks, tool and competitor comparisons, and evidence summaries |
-|`writer` | Amber | Launch posts, landing-page copy, and writing in the owner's voice |
-| `ops` | Slate | Server health, deployments, and maintenance |
-| `reviewer` | Grey | Independent review of changes and release readiness |
+| `default` | Teal | Everyday questions, decisions, Discord and scheduled Brain upkeep |
+| `coder` | Blue | Build and debug software, including Brain tooling and Homebase itself |
+| `business` | Sepia | Find and qualify client leads, evaluate terms and brief Writer |
+| `researcher` | Purple | Check sources and compare options before a decision |
+| `writer` | Amber | Draft and edit in the owner's voice; confirm before publishing |
+| `ops` | Slate | Diagnose and maintain the server and connected devices; inventory before cleanup |
+| `reviewer` | Grey | Review code, configurations and releases independently, read-only by default |
 
-Run this as the Hermes user. Cloning uses the default profile's configuration and skills. The gateway serves all seven profiles, and Discord stays on `default`.
+One gateway serves these profiles. Keep messaging on `default`. A clone takes a one-time copy of configuration, credentials, skills and identity without cloning messaging channels. Each specialist has separate sessions, memories, skills and jobs. Never run two gateways on one profile.
+
+#### Create missing specialists
+
+Review the [routing descriptions](../templates/hermes/roles.json) and [identities](../templates/hermes/soul/) with the owner. A description helps Hermes route work. `SOUL.md` governs voice and judgment. Neither grants access or enforces permissions. Keep the approval, tool and deny settings from 4.3.
 
 ```sh
-while IFS='|' read -r name role; do
-    profile_dir="$HOME/.hermes/profiles/$name"
-    if [ ! -f "$profile_dir/config.yaml" ]; then
-        hermes profile create "$name" --clone-from default --description "$role" </dev/null || exit 1
+cd "$HOME/.hermes-homebase/repo" || exit 1
+for name in coder business researcher writer ops reviewer; do
+    if [ ! -f "$HOME/.hermes/profiles/$name/config.yaml" ]; then
+        role=$(jq -er --arg name "$name" '.[$name]' templates/hermes/roles.json) || exit 1
+        hermes -p default profile create "$name" --clone-from default --description "$role" </dev/null || exit 1
     fi
-    soul="$profile_dir/SOUL.md"
-    if ! grep -qsFx '## Homebase role' "$soul"; then
-        printf '\n\n## Homebase role\n\n%s\n' "$role" >> "$soul" || exit 1
-    fi
-done <<'ROLES'
-coder|Implement and debug software, work in the owner's repositories, and verify changes with relevant tests.
-business|Help the owner make product and business decisions. Compare options, weigh priorities and pricing, and draft clear briefs.
-researcher|Investigate tools, competitors, and technical or market questions. Prefer primary sources and cite the evidence for each finding.
-writer|Draft launch posts, landing-page copy, and other writing in the owner's voice. Use their examples when available and ask before publishing.
-ops|Monitor the owner's server and services, diagnose problems, and handle authorized deployments and maintenance. Ask before disruptive changes.
-reviewer|Review code and releases independently. Prioritize bugs, regressions, and missing verification, and report findings with evidence.
-ROLES
+done
 python3 ~/.hermes/scripts/profile_avatars.py
 hermes profile list
 ```
+
+#### Compare and install the approved prompts
+
+Run `python3 tools/profile_prompts.py` from the checkout. It checks the seven files byte for byte and compares their routing descriptions without printing private text. Exit 0 means an exact match; 1 lists differences (expected on first setup); 2 means an error. Stop on errors. If the default home, config or identity is missing or linked, inspect it with the owner before running Hermes. If any profiles differ, ask which ones to replace, including `default`. Never assume an existing customization is disposable.
+
+Only if the owner approves all seven, run the following. Otherwise list **only** the approved names after `--apply`. To keep every local choice, skip the first command entirely.
+
+```sh
+python3 tools/profile_prompts.py --apply default coder business researcher writer ops reviewer
+python3 tools/profile_prompts.py
+```
+
+The tool saves existing `SOUL.md` and `profile.yaml` files for changed profiles in a private backup before writing. It installs the exact Markdown without appending a second role paragraph. It uses `hermes -p default profile describe` for descriptions and leaves other metadata, model settings, Brain instructions and Coder's separate engineering rules alone. Record intentional differences in the state file. Start a new conversation for each updated profile. See [updates and recovery](../docs/updating.md#profile-prompts).
+
+**Optional specialist skills:** the reference keeps `devops-master` on Ops and `code-review` on Reviewer in addition to Coder's own collection. Personal skill files are not distributed here. If the owner supplies trusted copies, review them, check for name collisions, and copy only the corresponding skill directory (including references) into `~/.hermes/profiles/<name>/skills/`. Verify with `hermes -p ops skills list --enabled-only` and `hermes -p reviewer skills list --enabled-only`. These are independent copies, not a shared coding library.
 
 Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
 
@@ -312,6 +321,7 @@ Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Docs: 
 | Checkpoints, Memory Wiki | `hermes config get checkpoints.enabled`; `hermes plugins list \| grep memory-wiki` | `true`; `enabled` |
 | Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
 | Profiles and avatars | `hermes profile list`; `systemctl --user is-active hermes-profile-avatars.path`; `jq . ~/.hermes/avatars/assigned.json` | all seven profiles, an active watcher, and the colours from step 4.10 |
+| Profile prompts | `python3 ~/.hermes-homebase/repo/tools/profile_prompts.py` | `OK` for all seven identities and descriptions, or explicitly record owner-kept exceptions as skipped |
 | Secrets file | `stat -c %a ~/.hermes/.env` | `600` |
 | Chat (user) | user sends "hi" to the bot in a DM | a reply within a minute |
 | Stranger blocked | `grep -c '^DISCORD_ALLOWED_USERS=.\+' ~/.hermes/.env` | `1` |

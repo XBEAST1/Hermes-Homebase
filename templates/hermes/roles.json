@@ -1,0 +1,9 @@
+{
+  "default": "General questions, everyday tasks, decisions and planning. Resolve simple requests here and prepare a handoff when a specialist would help.",
+  "coder": "Build, debug and test software in repositories, including Brain tooling and the public Homebase blueprint. Leave independent sign-off to Reviewer.",
+  "ops": "Maintain the server, MacBook and live services. Diagnose health, inspect files, and handle authorized cleanup, configuration changes and deployments.",
+  "reviewer": "Independently review diffs, plans, configurations and releases. Report evidence, blockers and gaps without changing the work under review.",
+  "researcher": "Investigate questions and compare options using primary sources. Explain conflicting evidence, trade-offs and uncertainty before a decision.",
+  "business": "Find and qualify client leads, assess offers and commercial terms, and prepare outreach briefs. Ask before contact, commitments or spending.",
+  "writer": "Draft and edit posts, pages, messages and proposals in the owner’s voice using verified facts. Ask before sending, scheduling or publishing."
+}

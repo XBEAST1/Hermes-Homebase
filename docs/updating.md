@@ -33,6 +33,19 @@ hermes doctor
 
 The update pauses the chat bot for a minute and takes a state snapshot first. Changelog: https://hermes-agent.nousresearch.com/docs
 
+## Profile prompts
+
+From the updated checkout on the server, run `python3 tools/profile_prompts.py`. This checks `SOUL.md` and the routing description separately for each [Homebase profile](../phases/04-hermes.md#410-homebase-profiles). It does not compare credentials, models, permissions, private skills, conversation history or the separate `agent.system_prompt` layer. Review differences locally. Never export an entire Hermes home into this public repository.
+
+To adopt the templates for specific profiles, get approval for both fields first. For example, to replace only Ops and Reviewer:
+
+```sh
+python3 tools/profile_prompts.py --apply ops reviewer
+python3 tools/profile_prompts.py
+```
+
+Only changed profiles are backed up, under `~/.hermes/backups/profile-prompts-*/<name>/`. Keep the printed backup path. A repeat run on matching profiles makes no backup. An interrupted run can leave some profiles updated; compare again before continuing. For recovery, compare the saved files against current ones, then restore only the approved files to `~/.hermes/` for Default or `~/.hermes/profiles/<name>/` for specialists. Preserve any later metadata changes. A missing backup file means it did not exist before the update. Check the restored identity and `hermes -p default profile describe <name>`, then start a new chat.
+
 ## Brain jobs
 
 For an existing Homebase, don't rerun the vault seed step. Keep the server vault, Syncthing folders, Git history and cron IDs. An upgrade changes job code and configuration, not private knowledge pages.
@@ -73,7 +86,8 @@ Compare my server with the Hermes Homebase repo (~/.hermes-homebase/repo, pull i
 Read-only: change nothing on the server.
 For each phase 01 to 06, check what the phase sets up against what is actually there:
 compose files and images in ~/monitoring and ~/homepage, Homepage config, tailscale serve routes,
-Hermes settings (approvals, deny list, webapp, cron jobs), the brain jobs in ~/.hermes/scripts,
+Hermes settings (approvals, deny list, webapp, cron jobs), seven profile prompts and descriptions
+(python3 tools/profile_prompts.py), the brain jobs in ~/.hermes/scripts,
 Syncthing folders, systemd user units. Never print secret values.
 Report a table: item | repo | server | which one is better and why.
 Then list the changes you suggest, for the server and for the repo, and wait for my decision.

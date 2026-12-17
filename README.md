@@ -24,7 +24,7 @@ This blueprint follows the home server I run every day. The Brain templates and 
 | **Docker + [Arcane](https://github.com/getarcaneapp/arcane)** | Docker Engine from Docker's official repo, managed from a web dashboard (containers, stacks, images, volumes). |
 | **Monitoring** | [Beszel](https://beszel.dev) (system metrics and alerts), [Dozzle](https://dozzle.dev) (live container logs). Optional: [Uptime Kuma](https://github.com/louislam/uptime-kuma) (uptime checks with phone alerts). |
 | **Start page** | [Homepage](https://gethomepage.dev): every service with a live status dot, plus CPU, memory, disk and temperature. |
-| **Hermes Agent** | An always-on personal AI agent you can talk to from Discord, Telegram, the terminal or the web. |
+| **Hermes Agent** | An always-on assistant for Discord, Telegram, the terminal or the web. [Seven server profiles](phases/04-hermes.md#410-homebase-profiles) cover everyday tasks, coding, operations, research, reviews, business and writing. |
 | **The brain** | A server-owned Obsidian wiki with a two-way inbox, source receipts, scheduled maintenance and health checks, Syncthing to your devices, and a private Git backup. |
 
 Homebase dashboards and sync are private to your [Tailscale](https://tailscale.com) network. Configured model providers, chat delivery and the private Git host are external services; see [security](docs/security.md).
