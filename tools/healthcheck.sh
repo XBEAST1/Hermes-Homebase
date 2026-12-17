@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Hermes Homebase: read-only health check (phase 99). Changes nothing.
-# Usage: bash healthcheck.sh            prints one line per check: PASS, WARN or FAIL, then a summary.
+# Usage: bash healthcheck.sh            prints one line per check: PASS, INFO, WARN or FAIL, then a summary.
 # Sections for modules that are not installed are skipped.
 set -uo pipefail
 export LC_ALL=C
@@ -79,8 +79,23 @@ if has tailscale; then
   done
 fi
 
+check_profile_prompts() {
+  local report rc
+  if report=$(timeout 90 python3 "$(dirname -- "${BASH_SOURCE[0]}")/profile_prompts.py" 2>/dev/null); then
+    say PASS "profile prompts" "identities and descriptions match Homebase"
+  else
+    rc=$?
+    if [[ $rc == 1 && $report == *': differs: '* ]]; then
+      say INFO "profile prompts" "local differences; review in phase 04 before changing anything"
+    else
+      say WARN "profile prompts" "comparison incomplete; run python3 tools/profile_prompts.py from the checkout"
+    fi
+  fi
+}
+
 if has hermes; then
   echo "== Hermes"
+  check_profile_prompts
   hermes --version >/dev/null 2>&1 && say PASS "hermes" "$(hermes --version 2>/dev/null | head -1)" || say FAIL "hermes" "command fails"
   [ "$(systemctl --user is-active hermes-gateway 2>/dev/null)" = active ] && say PASS "gateway" "active" || say FAIL "gateway" "not active"
   bad=$(timeout 180 hermes doctor 2>&1 | grep -cE '✗|✘'); [ "$bad" -eq 0 ] && say PASS "hermes doctor" "no failures" || say FAIL "hermes doctor" "$bad failure(s): run hermes doctor"

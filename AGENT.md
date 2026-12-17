@@ -100,6 +100,10 @@ Then reply with:
 
 Batch questions: if the next stop point is only a step or two away and needs nothing from the current one, ask both now so the user answers once. The full list of stop points is in the [README](README.md#what-you-will-be-asked).
 
+## Profile setup and verification
+
+In [Phase 04](phases/04-hermes.md#410-homebase-profiles), run `python3 tools/profile_prompts.py` from the server checkout after creating the profiles. Ask which differences to keep before using `--apply`. Record approved exceptions in the state file. In Phase 99, compare the health report with those notes. Never overwrite a customization just to get a passing check.
+
 ## Phase checks
 
 Every phase ends with a check table. Run each command, fill in the Result column, and show the table:

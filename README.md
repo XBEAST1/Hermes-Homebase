@@ -175,6 +175,17 @@ flowchart LR
 | [06 Optional](phases/06-optional.md) | agent | Cockpit, Uptime Kuma, remote folder mounts, more devices, Agent Reach, yt-dlp, agent importers, zsh terminal |
 | [99 Final check](phases/99-final-check.md) | agent | Health report and next steps |
 
+## Maintenance tools
+
+Run these from the repository root on your server as the Hermes user.
+
+| Command | What it checks |
+|---|---|
+| `bash tools/healthcheck.sh` | Server health, including profile prompts when Hermes is installed. |
+| `python3 tools/profile_prompts.py` | Which profiles differ from Homebase and whether the identity, description or both changed. |
+
+Neither command replaces your prompts. `INFO` means a difference was found, not that the server is unhealthy. For a new installation, follow [Phase 04](phases/04-hermes.md#410-homebase-profiles). To update selected profiles or recover a backup, see [Updating profile prompts](docs/updating.md#profile-prompts).
+
 ## What you will be asked
 
 The agent stops at these points and tells you exactly what to do. Secrets are never pasted into the chat; the agent tells you which file to put them in.

@@ -96,6 +96,7 @@ Read the report above. Anything not working the way you expected? Tell me now; o
 | Check | Command | Expected |
 |---|---|---|
 | Health check | `bash ~/.hermes-homebase/repo/tools/healthcheck.sh; echo $?` | summary with `0 failed`, exit `0` |
+| Profile prompts | Read the `profile prompts` line in the health report | `PASS` or `INFO` for confirmed local choices. For `INFO`, run `python3 ~/.hermes-homebase/repo/tools/profile_prompts.py` and compare with Phase 04 notes. Ask about unexpected differences. Investigate `WARN` or a missing result if Hermes is installed. Never apply changes during this check. |
 | After reboot | same, after 99.2 | same result |
 | Setup sudo rule | `ls /etc/sudoers.d/90-hermes-homebase-setup` | `No such file or directory` (unless the user kept it) |
 | Report | `stat -c %a ~/.hermes-homebase/final-report.md` | `600` |
