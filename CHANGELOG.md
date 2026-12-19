@@ -11,6 +11,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Added profile reading checks, dated current-state guidance, selective capture, queue exclusions, published-page validation and a bounded recall probe. The digest now requires `--with-digest`.
 - Existing installs: [back up and preserve holds](docs/updating.md#brain-accuracy-checks), review private scope and job expectations, preview the refresh, then verify parity and profile prompts. Do not overwrite a populated vault.
 
+### Removed
+- Remote folder mounts over SSHFS: the phase 06 section, `templates/remote-mounts/`, the `remote-file-access` skill with its `remote-git.sh`, the healthcheck's remote-mounts check and the Samba/homelab rules that only existed because of the mount. Continuous copies stay on Syncthing and on-demand access stays on plain SSH; the Samba share still covers a mounted folder. The durable parts moved to the new `syncthing-sync` skill: the Syncthing recipe plus the portable remote-access rules (scope, separate credential, git where the auth lives, a systemd unit that retries).
+
 ### Added
 - Agent entry point (`AGENT.md`): rules, state file, stop points, phase checks, placeholders.
 - Phase 00 (install Debian, human guide) and phase 01 (base system).

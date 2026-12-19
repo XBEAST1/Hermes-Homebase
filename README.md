@@ -190,7 +190,7 @@ flowchart LR
 | [03 Monitoring](phases/03-monitoring.md) | agent | Beszel, Dozzle, Homepage |
 | [04 Hermes](phases/04-hermes.md) | agent | Hermes Agent, providers, chat bot, safety |
 | [05 Brain](phases/05-brain.md) | agent | Vault, device sync, evidence intake, six reference jobs, private backup |
-| [06 Optional](phases/06-optional.md) | agent | Cockpit, Uptime Kuma, remote folder mounts, Samba share, more devices, Agent Reach, yt-dlp, agent importers, development tools, zsh terminal |
+| [06 Optional](phases/06-optional.md) | agent | Cockpit, Uptime Kuma, Samba share, more devices, Agent Reach, yt-dlp, agent importers, development tools, zsh terminal |
 | [99 Final check](phases/99-final-check.md) | agent | Health report and next steps |
 
 ## Maintenance tools

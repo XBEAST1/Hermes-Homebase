@@ -243,15 +243,17 @@ python3 ~/.hermes/scripts/profile_avatars.py          # prints: default: 01-teal
 
 ### 4.9a Homebase skills
 
-Two skills that teach Hermes how this server is built, so it can look after it later:
+Three skills that teach Hermes how this server is built, so it can look after it later:
 
 - `homelab-services`: add, change or remove an app the Homebase way (one compose stack per app, bound to the Tailscale IP, published with `tailscale serve`, a Homepage card, checked from another device).
 - `linux-host-health`: a read-only health survey of the server and a confirm-gated cleanup of leftover files, images and packages.
+- `syncthing-sync`: keep a folder in sync between a workstation and this server, plus the rules that keep credentials and git auth on the right machine.
 
 ```
-mkdir -p ~/.hermes/skills/software-development
+mkdir -p ~/.hermes/skills/software-development ~/.hermes/skills/autonomous-ai-agents
 cp -r ~/.hermes-homebase/repo/templates/hermes/skills/homelab-services ~/.hermes-homebase/repo/templates/hermes/skills/linux-host-health ~/.hermes/skills/software-development/
-hermes skills list | grep -E 'homelab-services|linux-host-health'      # both listed
+cp -r ~/.hermes-homebase/repo/templates/hermes/skills/syncthing-sync ~/.hermes/skills/autonomous-ai-agents/
+hermes skills list | grep -E 'homelab-services|linux-host-health|syncthing-sync'      # all three listed
 ```
 
 Profiles created later with `--clone` copy them.
@@ -330,7 +332,7 @@ Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Once t
 | Linger | `loginctl show-user "$USER" -p Linger` | `Linger=yes` |
 | Web chat local | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:9120/` | `302` to `/login` (sign-in gate on) |
 | HTTPS route | `tailscale serve status` | 8448 proxies to `http://127.0.0.1:9120` |
-| Homebase skills | `hermes skills list \| grep -cE 'homelab-services\|linux-host-health'` | `2` |
+| Homebase skills | `hermes skills list \| grep -cE 'homelab-services\|linux-host-health\|syncthing-sync'` | `3` |
 | Checkpoints, Memory Wiki | `hermes config get checkpoints.enabled`; `hermes plugins list \| grep memory-wiki` | `true`; `enabled` |
 | Backup timer | `systemctl --user list-timers hermes-backup.timer` | next run listed |
 | Profiles and avatars | `hermes profile list`; `systemctl --user is-active hermes-profile-avatars.path`; `jq . ~/.hermes/avatars/assigned.json` | all seven profiles, an active watcher, and the colours from step 4.10 |

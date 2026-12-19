@@ -46,8 +46,7 @@ same `id` for them to link. Short 7-character IDs are display-only — the confi
   safety signal — if it is non-zero, something on the agent host wrote into a folder it should
   only read.
 - **Both peers must be online.** Syncthing is not store-and-forward, so a sleeping workstation
-  stalls sync exactly like the SSHFS mount does. The difference is that the agent host keeps the
-  last complete copy and the agent keeps working against it.
+  stalls sync. The agent host keeps the last complete copy and the agent keeps working against it.
 - **Do not sync into a directory the agent writes to.** Sync into its own path and point
   consumers (e.g. `skills.external_dirs`) at that path.
 

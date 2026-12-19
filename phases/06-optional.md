@@ -105,64 +105,6 @@ Docs: https://github.com/louislam/uptime-kuma/wiki
 Checks: `docker inspect -f '{{.State.Health.Status}}' uptime-kuma` is `healthy`; `ss -ltn | grep ':3001 '` shows only `{{TS_IP}}`; the card on Homepage is green.
 Rollback: `cd ~/monitoring && docker compose rm -sf uptime-kuma`, remove the service and volume from `compose.yaml`, `tailscale serve --https=8446 off`, remove the card. Delete its data (`docker volume rm monitoring_uptime-kuma-data`) only after asking.
 
-## Remote folder mounts: let Hermes work on files from another computer
-
-Mounts chosen folders of the user's Mac or Linux PC on the server over SSHFS, so Hermes can read and edit project files without copying them. The mounts return when the other computer wakes or reconnects.
-
-> This is a trusted-computer workflow, not an access boundary. The folder list limits what is mounted, not what the SSH key can reach. The key below permits login as the remote user, with that user's normal permissions, and these mounts are writable and follow remote symlinks. Use this setup only if you trust the server with that account. For restricted access, use a separately confined account or export; do not reuse this account key for read-only Brain intake.
-
-Docs: https://github.com/libfuse/sshfs
-
-1. Server side:
-   ```
-   sudo apt-get install -y sshfs
-   ssh-keygen -t ed25519 -N '' -C "remote-mount@{{HOSTNAME}}" -f ~/.ssh/remote_mount_ed25519
-   cat ~/.ssh/remote_mount_ed25519.pub
-   ```
-2. Stop point:
-   ```
-   ## Your turn
-   On the computer whose folders Hermes should reach:
-   1. Turn on SSH login.
-      Mac: System Settings > General > Sharing > Remote Login: on. Allow only the account you intend to use. Leave full disk access off unless you explicitly need protected directories and accept the broader access it grants.
-      Linux: sudo apt install openssh-server
-   2. Add the server's key: append this line to ~/.ssh/authorized_keys on that computer:
-      <the public key above>
-      (In Terminal: mkdir -p ~/.ssh && echo '<key>' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys)
-   3. Show me its SSH fingerprint, so I can check I reach the right machine:
-      Mac or Linux: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-   Reply with: that fingerprint line, your username on that computer, its Tailscale name, and the folders to share (relative to your home, e.g. "Documents", "Projects/work").
-   ```
-3. Verify the host key before first use:
-   ```
-   ssh-keyscan -t ed25519 <tailscale IP> 2>/dev/null > /tmp/remote.key
-   ssh-keygen -lf /tmp/remote.key        # must match the user's line exactly
-   cat /tmp/remote.key >> ~/.ssh/known_hosts && rm /tmp/remote.key
-   ssh -i ~/.ssh/remote_mount_ed25519 -o BatchMode=yes <user>@<tailscale IP> true && echo ok
-   ```
-   Find the Tailscale IP with `tailscale status`. If the fingerprint differs, stop and tell the user.
-4. Install the script and service from `templates/remote-mounts/`:
-   ```
-   cp ~/.hermes-homebase/repo/templates/remote-mounts/remote-mount.sh ~/ && chmod 700 ~/remote-mount.sh
-   mkdir -p ~/.config/systemd/user
-   cp ~/.hermes-homebase/repo/templates/remote-mounts/remote-mount.service ~/.config/systemd/user/
-   ```
-   Fill the placeholders: `{{REMOTE_USER}}`, `{{REMOTE_TS_IP}}`, `{{REMOTE_HOME}}` (`/Users/<user>` on a Mac, `/home/<user>` on Linux), `{{MOUNT_ROOT}}` (a short name for the other computer, e.g. `mac`; used in both files) and `{{FOLDERS}}` (one quoted folder per line, e.g. `  "Documents"`).
-   ```
-   systemctl --user daemon-reload && systemctl --user enable --now remote-mount
-   ls ~/<mount root>/
-   ```
-5. Install the `remote-file-access` skill, so Hermes knows how to work through the mounts (and how to recover a dropped one), and runs git on the other computer instead of the server:
-   ```
-   mkdir -p ~/.hermes/skills/autonomous-ai-agents
-   cp -r ~/.hermes-homebase/repo/templates/hermes/skills/remote-file-access ~/.hermes/skills/autonomous-ai-agents/
-   ```
-   In its `scripts/remote-git.sh`, fill `WS_USER` and `WS_HOST` with the user name and Tailscale IP from step 2.
-6. Tell the user: files under `~/<mount root>/` are the real files on their computer; Hermes edits them in place. When that computer sleeps, the folders are empty until it wakes up (the service retries every 30 seconds). Remove a folder from the list in `~/remote-mount.sh` and restart the service to stop sharing it.
-
-Checks: `systemctl --user is-active remote-mount` is `active`; `findmnt -t fuse.sshfs` lists exactly the chosen folders; `ls` of a mounted folder shows the user's files.
-Rollback: `systemctl --user disable --now remote-mount`, delete the two files and `~/.hermes/skills/autonomous-ai-agents/remote-file-access`, and ask the user to remove the key line from `authorized_keys` on their computer.
-
 ## Samba: one folder in Finder and Explorer (optional)
 
 Makes one folder on the server appear as a network drive on the tailnet, with its own login. Samba listens on the Tailscale address only, so nothing is exposed on the LAN, and the share is read-only by default. Use it to move files by hand; it does not replace Syncthing for the brain.

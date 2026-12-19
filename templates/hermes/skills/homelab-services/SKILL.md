@@ -8,7 +8,7 @@ platforms: [linux]
 metadata:
   hermes:
     tags: [homelab, docker, compose, tailscale, arcane, homepage, self-hosted]
-    related_skills: [linux-host-health, remote-file-access]
+    related_skills: [linux-host-health]
 ---
 
 # Homelab services (Docker + Tailscale home server)
@@ -17,7 +17,7 @@ Add, change or remove a self-hosted app on the user's headless Debian server: Do
 
 ## When to Use
 
-Installing, replacing, exposing or uninstalling a Docker app or platform layer (dashboard, monitoring, start page) on the home server, or changing its Tailscale serve routes. Not for host health surveys (`linux-host-health`) or Mac folder mounts (`remote-file-access`).
+Installing, replacing, exposing or uninstalling a Docker app or platform layer (dashboard, monitoring, start page) on the home server, or changing its Tailscale serve routes. Not for host health surveys (`linux-host-health`).
 
 ## Always-on rules
 
@@ -51,7 +51,7 @@ Samba serves the user's client computers over the LAN: `[home]` = the Unix home 
 - **`user.map` is written `UNIX_user = client_name`, never the reverse.** To accept the client's prefill of its own account: `<server-user> = <client-user>`. Reversed, every `<server-user>` login maps to the nonexistent user `<client-user>` and the working account breaks too. With `log level = 1 auth:3` the log shows `Checking password for unmapped user [WORKGROUP]\[name]` then `mapped user is: [WORKGROUP]\[name]` — compare the two names to see whether a rule fired at all.
 - **`read only = yes` breaks macOS Finder browsing.** Finder opens a folder with write access desired, gets ACCESS_DENIED and reports "The folder can't be opened because you don't have permission to see its contents", while Terminal `ls` on the same `/Volumes/<share>/...` path succeeds. Keep `read only = no` and let the kernel's `ro` mount block writes. Before editing server config, list the share from `terminal(device="user")` — Terminal working and Finder failing means client-side, not Samba.
 - **A share-level `vfs objects` replaces the global list** — repeat `vfs objects = fruit streams_xattr` in every share or macOS metadata silently breaks. On read-only media set it empty (`vfs objects =`) so nothing tries to write `._` files onto the disc.
-- **If a share is the home directory, veto what must not leak:** `~/<mount-root>` is an sshfs mount of the client (SMB would recurse into it) and `~/.ssh`, `~/.hermes`, `~/.gnupg`, `~/.docker` hold keys and tokens — `veto files = /<mount-root>/.ssh/.hermes/.gnupg/.docker/` plus `delete veto files = no`. Vetoed paths stay invisible and are never deleted; `hide dot files = yes` still shows ordinary dotfiles.
+- **If a share is the home directory, veto what must not leak:** `~/.ssh`, `~/.hermes`, `~/.gnupg` and `~/.docker` hold keys and tokens — `veto files = /.ssh/.hermes/.gnupg/.docker/` plus `delete veto files = no`. Vetoed paths stay invisible and are never deleted; `hide dot files = yes` still shows ordinary dotfiles.
 - **`samba` Recommends `samba-ad-dc`**, so a plain `apt-get install` drags in `samba-ad-dc`, `samba-ad-provision` and `libnss-winbind`; purge them afterwards (verified to leave `samba` intact) unless AD is wanted.
 - **`pdbedit -L` as non-root prints `tdbsam_open: Failed to open/create TDB passwd`** — a file-permission artifact, not a missing account. Read the passdb with `sudo pdbedit -L`; an entry looks like `user:uid:fullname`.
 - Debian's smbd links libavahi but the daemon is a separate package: without `avahi-daemon` the server does not appear in Finder's sidebar (no `_smb._tcp` record).

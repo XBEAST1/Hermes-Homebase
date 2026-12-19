@@ -143,11 +143,5 @@ if [ -d "$B" ]; then
   fi
 fi
 
-U="$HOME/.config/systemd/user"
-if [ -f "$U/remote-mount.service" ]; then
-  echo "== Optional"
-  [ "$(systemctl --user is-active remote-mount)" = active ] && say PASS "remote mounts" "$(findmnt -t fuse.sshfs -n | wc -l) folder(s) mounted" || say WARN "remote mounts" "service not active (computer asleep?)"
-fi
-
 echo "== Summary: $pass passed, $warn warnings, $fail failed"
 [ "$fail" -eq 0 ]
