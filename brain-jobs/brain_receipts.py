@@ -18,7 +18,7 @@ STATE = Path(os.environ.get('BRAIN_JOB_STATE', Path(os.environ.get('HERMES_HOME'
 INBOX = BRAIN / 'inbox'
 LEDGER = BRAIN / '_meta/ingestion'
 PENDING = STATE / 'pending-ingest.json'
-ZONE = ZoneInfo(os.environ.get('BRAIN_TZ') or 'Asia/Karachi')
+ZONE = ZoneInfo(os.environ.get('BRAIN_TZ') or 'UTC')
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_. -]{0,180}\.md')
 
 

@@ -55,8 +55,8 @@ For an existing Homebase, don't rerun the vault seed step. Keep the server vault
 3. Set `BRAIN_TZ` and any optional notes path as in [Phase 05 §5.7](../phases/05-brain.md#57-jobs). From the updated blueprint, decide on each producer explicitly and inspect the plan first:
 
 ```bash
-python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --without-digest --dry-run
-python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --without-digest
+python3 brain-jobs/install.py --timezone UTC --deliver discord --without-digest --dry-run
+python3 brain-jobs/install.py --timezone UTC --deliver discord --without-digest
 ```
 
 Use your timezone and delivery. The example excludes both optional jobs. Applying it **pauses** an enabled digest because `--without-digest` is present, and an enabled notes reporter because `--with-notes` is absent. Get approval for any pauses first. For an approved digest, replace `--without-digest` with `--with-digest`; for an approved and available notes source, add `--with-notes`. Existing jobs retain their IDs. Preserve prior pauses. Resume only jobs paused for this upgrade with explicit approval. Restart the gateway only if needed for environment changes and when no job is running.

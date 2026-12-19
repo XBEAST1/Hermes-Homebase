@@ -109,7 +109,7 @@ def hermes_sessions(since: float, until: float | None = None) -> list[dict]:
 def fmt_ts(ts: float | None) -> str:
     if not ts:
         return "?"
-    return datetime.fromtimestamp(ts, ZoneInfo(os.environ.get("BRAIN_TZ") or "Asia/Karachi")).strftime("%Y-%m-%d %H:%M")
+    return datetime.fromtimestamp(ts, ZoneInfo(os.environ.get("BRAIN_TZ") or "UTC")).strftime("%Y-%m-%d %I:%M %p")
 
 
 def render_session(s: dict, user_limit: int = 3000, asst_limit: int = 1200, last_limit: int = 3000) -> str:

@@ -4,6 +4,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- Time reference is international: the brain job helpers now default to `UTC` and display times in 12-hour AM/PM, replacing the previous regional (non-UTC) default and the 24-hour times in the docs and templates.
+
 ### Brain accuracy
 - Added profile reading checks, dated current-state guidance, selective capture, queue exclusions, published-page validation and a bounded recall probe. The digest now requires `--with-digest`.
 - Existing installs: [back up and preserve holds](docs/updating.md#brain-accuracy-checks), review private scope and job expectations, preview the refresh, then verify parity and profile prompts. Do not overwrite a populated vault.

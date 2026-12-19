@@ -79,7 +79,7 @@ Its sessions do not see the vault path. `hermes chat -Q --oneshot -q "Run printe
 
 ### Jobs run at the wrong time
 
-Each job has its own timezone. `hermes cron list` shows it on the `Timezone:` line; it must be the owner's timezone, not UTC. Fix a job with `hermes cron edit <ID> --timezone <Area/City>`.
+Each job has its own timezone. `hermes cron list` shows it on the `Timezone:` line; it must match the `BRAIN_TZ` you set in Phase 05 (the reference is UTC). Fix a job with `hermes cron edit <ID> --timezone <Area/City>`.
 
 ### Obsidian says the plugins are missing or turned off
 

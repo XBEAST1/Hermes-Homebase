@@ -4,14 +4,14 @@
 
 Set up the server-owned Markdown Brain described in the [README](../README.md#how-the-brain-works). The reference uses an always-on Debian server (`~/brain`), a Mac mirror (`~/Brain`), Syncthing over Tailscale, optional read-only access to the Mac's technical notes, and private GitHub backup. The server publishes `brain` send-only; each client receives it. `brain-inbox` and `brain-obsidian` are separate two-way shares.
 
-| Reference job | Owner timezone | Role |
+| Reference job | Reference time (UTC) | Role |
 |---|---|---|
-| `brain-notes-vault-report` | daily 21:00 | Optional changes-only report from the Mac source; local output, failures to configured chat. |
-| `brain-daily-digest` | daily 22:30 | Hermes conversation digest with explicit coverage dates; quiet if successful. |
-| `brain-nightly-ingest` | daily 23:00 | Review/claim source, update supported pages, log archive path, preserve bytes and record SHA-256. |
-| `brain-backup` | daily 03:00 | Push approved paths only; exclude all inbox files and stop on an unresolved claim. |
-| `brain-health` | daily 06:00 | Alert on age, failure, stuck intake or hash drift; silent when healthy. |
-| `brain-weekly-lint` | Sunday 10:00 | Mechanical fixes, verify receipts and report contradictions or stale pages. |
+| `brain-notes-vault-report` | daily 9:00 PM | Optional changes-only report from the Mac source; local output, failures to configured chat. |
+| `brain-daily-digest` | daily 10:30 PM | Hermes conversation digest with explicit coverage dates; quiet if successful. |
+| `brain-nightly-ingest` | daily 11:00 PM | Review/claim source, update supported pages, log archive path, preserve bytes and record SHA-256. |
+| `brain-backup` | daily 3:00 AM | Push approved paths only; exclude all inbox files and stop on an unresolved claim. |
+| `brain-health` | daily 6:00 AM | Alert on age, failure, stuck intake or hash drift; silent when healthy. |
+| `brain-weekly-lint` | Sunday 10:00 AM | Mechanical fixes, verify receipts and report contradictions or stale pages. |
 
 All maintenance is on the default Hermes profile. A missed job is not a completed report; inspect the scheduler history for catch-up, with the notes job explicitly enabling it. The notes and conversation cursors retain their last verified coverage. Unapproved or interrupted intake stays out of Git backups. An interrupted claim is reconciled before another claim can start.
 
@@ -303,16 +303,16 @@ Explain the rule to the user: on devices the wiki is read-only by design. If the
 
 Run the jobs in the **default Hermes profile**. Before setting its concurrency to one, inspect `hermes cron list`: this serializes the whole profile, not other profiles. Keep all publishers and maintenance runs here. Use `hermes cron run <ID>` for manual runs, not a competing page writer. If other workloads need parallel execution, move those workloads to a separate profile rather than making Brain run concurrently.
 
-1. Add `BRAIN_TZ={{TZ}}` once to the default profile's `~/.hermes/.env` (mode `600`); include `BRAIN_TZ` in the agent's `terminal.env_passthrough`, preserving all existing entries, so the receipt helper uses the same timezone. A missing `BRAIN_TZ` uses the reference `Asia/Karachi`. Set the scheduler timezone to the same IANA value. Make the environment visible to the gateway before testing.
+1. Add `BRAIN_TZ={{TZ}}` once to the default profile's `~/.hermes/.env` (mode `600`); include `BRAIN_TZ` in the agent's `terminal.env_passthrough`, preserving all existing entries, so the receipt helper uses the same timezone. A missing `BRAIN_TZ` uses the reference `UTC`. Set the scheduler timezone to the same IANA value. Make the environment visible to the gateway before testing.
 2. `brain-notes-vault-report` is optional and has no default source. In `~/.hermes/.env`, set `BRAIN_NOTES_PATH` to a dedicated, approved Markdown directory on your own server. The reporter scans eligible Markdown only within that directory and emits relative paths, never note bodies. Do not point it at your home directory, Brain vault, or a shared tree with unrelated files. For a remote source, use a separate read-only export that limits the remote credential to just the approved notes directory, then set `BRAIN_NOTES_MOUNT` to its mountpoint. Do not use the writable workstation mounts in Phase 06 for this purpose; a local read-only mount alone does not restrict a remote account key. Skip the reporter if you have no approved source; the other jobs do not need one.
 3. Ask separately about each optional job before installation. Use `local` delivery without a chat bot. The example excludes both producers. Replace `--without-digest` with `--with-digest` only after the owner approves summarizing conversations across all profiles with the configured providers, including fallbacks. Add `--with-notes` only for the approved source in step 2. Get separate approval for a wider first digest window. Start with [selective capture](../prompts/capture-note.md). Existing installations must review [private scope and parity](../docs/updating.md#brain-accuracy-checks) before installing.
 
 ```bash
 cd "$HOME/.hermes-homebase/repo"
-# Asia/Karachi and discord are placeholders: use the recorded timezone and the approved
+# UTC and discord are placeholders: use the recorded timezone and the approved
 # delivery (local unless a chat bot was approved). Inspect the dry run before applying.
-python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --without-digest --dry-run
-python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --without-digest
+python3 brain-jobs/install.py --timezone UTC --deliver discord --without-digest --dry-run
+python3 brain-jobs/install.py --timezone UTC --deliver discord --without-digest
 hermes cron list
 hermes cron status
 ```
@@ -417,7 +417,7 @@ For each profile, append the same memory entry as in 5.3 to `~/.hermes/profiles/
 | Private network | `syncthing cli config options global-ann-enabled get` (and `relays-enabled`, `crenabled`) | `false` |
 | Devices connected | `syncthing cli show connections \| jq '[.connections[] \| .connected]'` | all `true` |
 | GUI local only | `ss -ltn \| grep ':8384 '` | `127.0.0.1:8384` only |
-| Jobs | `hermes cron list` | six reference jobs (fewer when an optional source is disabled), one default-profile scheduler lane, owner timezone |
+| Jobs | `hermes cron list` | six reference jobs (fewer when an optional source is disabled), one default-profile scheduler lane, reference timezone (UTC) |
 | Inbox excluded | `git -C ~/brain check-ignore --no-index -v inbox/test.md` and `git -C ~/brain ls-files -- inbox/` | matching ignore rule; nothing tracked after migration |
 | Archive receipts | `python3 ~/.hermes/scripts/brain_receipts.py verify` | no drift; no pending claim |
 | Notes source | manual notes job run, if enabled | successful baseline; no report until change is observed |

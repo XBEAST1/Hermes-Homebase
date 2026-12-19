@@ -4,12 +4,12 @@ Server default Hermes profile. Times are the reference server's zone. Syncthing 
 
 | Job | Time | Purpose |
 |---|---|---|
-| `brain-notes-vault-report` | 21:00 daily | Hash eligible technical Markdown under the mounted client Programming-Notes vault. First run sets a baseline. Subsequent reports describe observed path changes only, with no source content, no guessed focus time, and no write to the source. A disconnected mount is a failure; the baseline is not advanced. |
+| `brain-notes-vault-report` | 9:00 PM daily | Hash eligible technical Markdown under the mounted client Programming-Notes vault. First run sets a baseline. Subsequent reports describe observed path changes only, with no source content, no guessed focus time, and no write to the source. A disconnected mount is a failure; the baseline is not advanced. |
 | `brain-daily-digest` | Paused | Legacy transcript exporter. Do not resume it as a fallback. Use explicit shareable notes from the originating profile instead. |
-| `brain-nightly-ingest` | 23:00 daily | Sole ingestion job, using `brain_ingest_prompt.txt` and `brain_receipts.py`; validates byte-preserving archives and records full SHA-256 under `_meta/ingestion/`. |
-| `brain-backup` | 03:00 daily | Back up allowed published paths to GitHub; never stage inbox files. An unresolved intake claim stops publication. |
-| `brain-health` | 06:00 daily | Send one Discord summary only if jobs are failed or stale, inbox notes are over 30 hours old, a claim is pending, or archive verification fails. |
-| `brain-weekly-lint` | Sunday 10:00 | Existing wiki lint plus source hash drift, with no automatic project-status guesses. |
+| `brain-nightly-ingest` | 11:00 PM daily | Sole ingestion job, using `brain_ingest_prompt.txt` and `brain_receipts.py`; validates byte-preserving archives and records full SHA-256 under `_meta/ingestion/`. |
+| `brain-backup` | 3:00 AM daily | Back up allowed published paths to GitHub; never stage inbox files. An unresolved intake claim stops publication. |
+| `brain-health` | 6:00 AM daily | Send one Discord summary only if jobs are failed or stale, inbox notes are over 30 hours old, a claim is pending, or archive verification fails. |
+| `brain-weekly-lint` | Sunday 10:00 AM | Existing wiki lint plus source hash drift, with no automatic project-status guesses. |
 
 `cron.max_parallel_jobs=1` for the default profile; its current jobs are all Brain jobs. Other profiles untouched. The helpers and this document live in `~/.hermes/scripts/`. Runtime files: `~/.hermes/state/brain/` and the existing digest cursor at `~/.hermes/cache/brain-digest-last`. Keep those runtime files private. A client-side blueprint checkout is not changed by the deployment.
 

@@ -107,14 +107,14 @@ flowchart LR
 
 There are three Syncthing shares. `brain` sends published pages, archives and receipts **server → devices**. `brain-inbox` is **two-way**, so contributions arrive on the server and disappear from the inbox after processing. `brain-obsidian` is also **two-way** for shared themes, plugins and settings; per-device workspace files stay local. The Mac mirror is not a Git checkout. The reference keeps 30 days of synced versions on the client and 30 days for the two-way shares on the server. This is a short-term safety net, not a replacement for Git. Edit an original notes project where it lives. For corrections, review the note locally outside sync and approve the exact text before sharing it with an assistant or adding it to `inbox/`.
 
-| Job | Reference time (PKT) | What it does |
+| Job | Reference time (UTC) | What it does |
 |---|---|---|
-| `brain-notes-vault-report` | 21:00 daily | First run establishes a baseline. Later runs report added, changed or missing paths from approved technical Markdown folders. No original note body is copied. An unreachable scan does not advance the baseline. |
-| `brain-daily-digest` | 22:30 daily | Summarizes eligible user/assistant messages across Hermes profiles, with explicit start/end timestamps and a last-success cursor. It excludes tool messages and cron/subagent runs. It uses pattern-based redaction before a model call; that is not a guarantee against all sensitive text. |
-| `brain-nightly-ingest` | 23:00 daily | Reviews inbox notes, updates supported facts and citations, and archives approved sources unchanged. Blocked inputs stay in the inbox. Each newly ingested source gets a SHA-256 receipt. |
-| `brain-backup` | 03:00 daily | Commits approved vault paths to the private repo. Unreviewed inbox notes are never staged, and unresolved intake stops the backup rather than publishing partial work. Older commits are not rewritten. |
-| `brain-health` | 06:00 daily | Quiet if healthy; alerts on failed or stale jobs, lingering intake, interrupted ingest and archive hash drift. |
-| `brain-weekly-lint` | Sunday 10:00 | Checks links, tags, index, source hashes, stale projects and contradictions. Fixes mechanical issues, but doesn't guess project status. |
+| `brain-notes-vault-report` | 9:00 PM daily | First run establishes a baseline. Later runs report added, changed or missing paths from approved technical Markdown folders. No original note body is copied. An unreachable scan does not advance the baseline. |
+| `brain-daily-digest` | 10:30 PM daily | Summarizes eligible user/assistant messages across Hermes profiles, with explicit start/end timestamps and a last-success cursor. It excludes tool messages and cron/subagent runs. It uses pattern-based redaction before a model call; that is not a guarantee against all sensitive text. |
+| `brain-nightly-ingest` | 11:00 PM daily | Reviews inbox notes, updates supported facts and citations, and archives approved sources unchanged. Blocked inputs stay in the inbox. Each newly ingested source gets a SHA-256 receipt. |
+| `brain-backup` | 3:00 AM daily | Commits approved vault paths to the private repo. Unreviewed inbox notes are never staged, and unresolved intake stops the backup rather than publishing partial work. Older commits are not rewritten. |
+| `brain-health` | 6:00 AM daily | Quiet if healthy; alerts on failed or stale jobs, lingering intake, interrupted ingest and archive hash drift. |
+| `brain-weekly-lint` | Sunday 10:00 AM | Checks links, tags, index, source hashes, stale projects and contradictions. Fixes mechanical issues, but doesn't guess project status. |
 
 The six jobs share one default-profile scheduler lane. New installs can use their own IANA timezone. The notes report and health check do not call a model; the digest and the two agent maintenance jobs do. Codex/Claude transcript harvesting, offline `/ask`, and hardware displays aren't part of this setup.
 

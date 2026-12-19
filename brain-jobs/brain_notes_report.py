@@ -12,7 +12,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 HOME = Path.home()
-ZONE = ZoneInfo(os.environ.get('BRAIN_TZ') or 'Asia/Karachi')
+ZONE = ZoneInfo(os.environ.get('BRAIN_TZ') or 'UTC')
 STATE = Path(os.environ.get('BRAIN_JOB_STATE', Path(os.environ.get('HERMES_HOME') or HOME / '.hermes') / 'state/brain'))
 BRAIN = Path(os.environ.get('WIKI_PATH', HOME / 'brain'))
 

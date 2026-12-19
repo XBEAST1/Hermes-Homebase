@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from brain_common import HERMES_HOME, INBOX, REPORT_RULES, ask_model, chunk, hermes_sessions, render_session  # noqa: E402
 
 STAMP = HERMES_HOME / "cache/brain-digest-last"
-ZONE = ZoneInfo(os.environ.get('BRAIN_TZ') or 'Asia/Karachi')
+ZONE = ZoneInfo(os.environ.get('BRAIN_TZ') or 'UTC')
 
 def advance(end: float) -> None:
     with tempfile.NamedTemporaryFile(mode='w', dir=STAMP.parent, prefix='.', delete=False) as f:
