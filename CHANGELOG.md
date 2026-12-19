@@ -37,7 +37,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Optional zsh terminal (phase 06): Oh My Zsh, a Starship prompt with the Debian logo, zoxide, fzf, eza, autosuggestions and syntax highlighting, with templates in `templates/terminal/`.
 
 ### Changed
-- The Hermes deny list now covers `rm -rf`, `git push -f`, `git reset --hard`, `chmod -R 777` and `| bash` / `| zsh`; the whole-command matching trade-off is documented (phase 04, docs/security.md).
+- The Hermes deny list now covers recursive `rm` (with or without `-f`), force pushes, `git reset --hard`, `chmod -R 777`, piping into a shell, and destructive disk commands (`dd`, `mkfs`, `wipefs`, `blkdiscard`); the whole-command matching trade-off is documented (phase 04, docs/security.md).
 - Brain now matches the six-job reference setup: optional notes-vault snapshots, coverage-aware Hermes digest, serialized maintenance, byte-verified receipts and quiet health checks. See Phase 05 and the upgrade guide for inbox-safe backups and migration without a history rewrite.
 - Compressed swap (zram) and lid handling now apply to every machine (phase 01).
 - The weather widget is on by default; the Arcane live-count widget is gone (phase 03).

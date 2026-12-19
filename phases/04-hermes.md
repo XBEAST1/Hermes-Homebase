@@ -80,7 +80,7 @@ cp ~/.hermes-homebase/repo/templates/hermes/settings.sh ~/.hermes-homebase/tmp/
 Fill `{{TS_HOST}}` in the copy, read it, then `sh ~/.hermes-homebase/tmp/settings.sh`. It must end with `Hermes settings applied`. It sets:
 
 - `approvals.mode: smart`: an auxiliary model approves low-risk commands, blocks dangerous ones and asks the user about the rest.
-- A deny list that is checked even if approvals are later switched off: `rm -rf`, force pushes and `git reset --hard`, piping a download into a shell, `chmod -R 777`, raw writes to disks. The rules match the whole command text, so a command that only mentions `rm -rf` is refused too, and `write_file` is not gated at all: a guardrail, not a sandbox.
+- A deny list that is checked even if approvals are later switched off: recursive `rm` (with or without `-f`), force pushes and `git reset --hard`, piping a download into a shell, `chmod -R 777`, and destructive disk commands (`dd` to a device, `mkfs`, `wipefs`, `blkdiscard`). The rules match the whole command text, so a command that only mentions `rm -rf` is refused too, and `write_file` is not gated at all: a guardrail, not a sandbox.
 - `security.allow_private_urls: true`, so Hermes can open services on this server and the tailnet.
 - `gateway.allow_all_users: false`: only allowlisted chat users get answers.
 - The web chat (`webapp`), published in 4.6.

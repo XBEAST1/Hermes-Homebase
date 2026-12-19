@@ -12,7 +12,7 @@ hermes config set approvals.mode smart
 # habits, not a sandbox: `write_file` is not gated, a command that only mentions
 # "rm -rf" is refused too, and so is a pipe whose later words contain "sh " or
 # "bash" (for example `| grep bash`). `| shasum` and `| shellcheck` still pass.
-hermes config set approvals.deny '["*rm *-rf*", "*rm*-rf*", "*rm *-fr*", "*rm *--recursive*", "*git push*--force*", "*git push*-f *", "*git push*-f", "*git push*+*", "*| *sh", "*| *sh *", "*|*sh", "*|sh", "*|*sh -*", "*|*bash*", "*|*zsh*", "*git reset --hard*", "*git clean *-fdx*", "*chmod *-R*777*", "*dd *of=/dev/*"]'
+hermes config set approvals.deny '["*rm *-rf*", "*rm*-rf*", "*rm *-fr*", "*rm *--recursive*", "*rm *-r*", "*rm *-R*", "*git push*--force*", "*git push*-f *", "*git push*-f", "*git push*+*", "*| *sh", "*| *sh *", "*|*sh", "*|sh", "*|*sh -*", "*|*bash*", "*|*zsh*", "*git reset --hard*", "*git clean *-fdx*", "*chmod *-R*777*", "*dd *of=/dev/*", "*mkfs*", "*wipefs*", "*blkdiscard*"]'
 
 # Let Hermes reach services on this server and the tailnet (Homepage, Arcane, Beszel).
 # Cloud metadata endpoints stay blocked.

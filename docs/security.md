@@ -30,7 +30,7 @@ Access to `/var/run/docker.sock` equals root on the server.
 
 - Only allowlisted chat users get answers (`DISCORD_ALLOWED_USERS` or `TELEGRAM_ALLOWED_USERS`); `gateway.allow_all_users` stays `false`.
 - `approvals.mode: smart`: a second model approves low-risk commands, blocks dangerous ones and asks you about the rest.
-- A deny list applies even with approvals off: `rm -rf`, force pushes and `git reset --hard`, piping into a shell, `chmod -R 777`, raw writes to disks. Globs match the whole command text (a command that only mentions `rm -rf` is refused too) and `write_file` is not gated: this is a guardrail against the agent's habits, not a sandbox.
+- A deny list applies even with approvals off: recursive `rm` (with or without `-f`), force pushes and `git reset --hard`, piping into a shell, `chmod -R 777`, and destructive disk commands (`dd` to a device, `mkfs`, `wipefs`, `blkdiscard`). Globs match the whole command text (a command that only mentions `rm -rf` is refused too) and `write_file` is not gated: this is a guardrail against the agent's habits, not a sandbox.
 - MCP servers you did not write get `trust: untrusted`: every tool call needs approval.
 - Daily snapshots of Hermes' state stay on the server (mode 600). They protect against a broken config, not against a dead disk.
 
