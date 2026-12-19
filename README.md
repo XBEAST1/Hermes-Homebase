@@ -24,7 +24,7 @@ This blueprint follows the home server I run every day. The Brain templates and 
 | **Docker + [Arcane](https://github.com/getarcaneapp/arcane)** | Docker Engine from Docker's official repo, managed from a web dashboard (containers, stacks, images, volumes). |
 | **Monitoring** | [Beszel](https://beszel.dev) (system metrics and alerts), [Dozzle](https://dozzle.dev) (live container logs). Optional: [Uptime Kuma](https://github.com/louislam/uptime-kuma) (uptime checks with phone alerts). |
 | **Start page** | [Homepage](https://gethomepage.dev): every service with a live status dot, plus CPU, memory, disk and temperature. |
-| **Hermes Agent** | An always-on assistant for Discord, Telegram, the terminal or the web. [Seven server profiles](phases/04-hermes.md#410-homebase-profiles) cover everyday tasks, coding, operations, research, reviews, business and writing. |
+| **Hermes Agent** | An always-on assistant for Discord, Telegram, the terminal or the web. [Choose a profile](#which-hermes-profile-should-i-use) based on the task. |
 | **The brain** | A server-owned Obsidian wiki with a two-way inbox, source receipts, scheduled maintenance and health checks, Syncthing to your devices, and a private Git backup. |
 
 Homebase dashboards and sync are private to your [Tailscale](https://tailscale.com) network. Configured model providers, chat delivery and the private Git host are external services; see [security](docs/security.md).
@@ -57,7 +57,25 @@ flowchart TB
     vault -->|nightly push| backup
 ```
 
+## Which Hermes profile should I use?
+
+Start with `default` if you're unsure. It can recommend a specialist and give you a short brief to take into that chat.
+
+| Profile | Use it for | Example request |
+|---|---|---|
+| `default` | Everyday questions, planning and a candid second opinion. | “What should I tackle first this weekend, and why?” |
+| `coder` | Building features, finding the cause of a bug and testing the fix. | “Fix the duplicate notifications and add a regression test.” |
+| `ops` | Checking device and service health, troubleshooting outages and planning safe maintenance. | “Why is the server running out of disk space? Show me what’s safe to remove.” |
+| `researcher` | Comparing options, checking primary sources and explaining trade-offs. | “Which backup option fits my budget? Compare restore times and cite your sources.” |
+| `reviewer` | Independently checking code, plans or configuration without editing them. | “Review this backup change. What could cause data loss, and which tests are missing?” |
+| `business` | Finding potential clients, qualifying leads and evaluating offers. | “Which of these leads fit our service? Explain why, but don’t contact anyone.” |
+| `writer` | Drafting and editing posts, messages and proposals in your voice. | “Turn these release notes into a short launch post for existing users.” |
+
+The [seven Homebase profiles](phases/04-hermes.md#410-homebase-profiles) describe how Hermes should work, not what it can access. All are instructed to ask before deleting anything or making structural configuration changes. Business asks before outreach, and Writer asks before sending, scheduling or publishing.
+
 ## How the Brain works
+
+Use [selective capture](prompts/capture-note.md) by default. Approve the exact note before saving it. The cross-profile digest and the notes reporter are opt-in. Leave them paused unless you want that collection. See [upgrade checks](docs/updating.md#brain-accuracy-checks) for existing vaults.
 
 The Brain is a personal Markdown wiki, not a transcript dump. It tracks your preferences, projects, decisions and recent work, with sources you can check. **The Linux server owns the wiki.** Hermes' default profile runs maintenance; its other profiles and tools such as Codex or Claude Code can read the wiki and contribute a new note to `inbox/`, but they do not edit published pages.
 
@@ -77,7 +95,7 @@ The Brain is a personal Markdown wiki, not a transcript dump. It tracks your pre
 flowchart LR
     Device["Obsidian / other AIs"] <-->|"two-way intake"| Inbox["Server inbox/"]
     Notes["Optional Markdown directory"] -->|"read-only change report"| Inbox
-    Chats["Hermes conversations"] -->|"coverage-window digest"| Inbox
+    Chats["Hermes conversations"] -->|"optional digest"| Inbox
     Inbox -->|"review and claim SHA-256"| Ingest["Default Hermes maintainer"]
     Ingest -->|"updates and cites"| Wiki["Wiki pages + index + log"]
     Ingest -->|"same source bytes + receipt"| Raw["raw/ + _meta/ingestion/"]
@@ -87,7 +105,7 @@ flowchart LR
     Raw --> Backup
 ```
 
-There are three Syncthing shares. `brain` sends published pages, archives and receipts **server → devices**. `brain-inbox` is **two-way**, so contributions arrive on the server and disappear from the inbox after processing. `brain-obsidian` is also **two-way** for shared themes, plugins and settings; per-device workspace files stay local. The Mac mirror is not a Git checkout. The reference keeps 30 days of synced versions on the client and 30 days for the two-way shares on the server. This is a short-term safety net, not a replacement for Git. Edit an original notes project where it lives; to correct the wiki, drop a note into `inbox/`.
+There are three Syncthing shares. `brain` sends published pages, archives and receipts **server → devices**. `brain-inbox` is **two-way**, so contributions arrive on the server and disappear from the inbox after processing. `brain-obsidian` is also **two-way** for shared themes, plugins and settings; per-device workspace files stay local. The Mac mirror is not a Git checkout. The reference keeps 30 days of synced versions on the client and 30 days for the two-way shares on the server. This is a short-term safety net, not a replacement for Git. Edit an original notes project where it lives. For corrections, review the note locally outside sync and approve the exact text before sharing it with an assistant or adding it to `inbox/`.
 
 | Job | Reference time (PKT) | What it does |
 |---|---|---|
@@ -107,7 +125,7 @@ The six jobs share one default-profile scheduler lane. New installs can use thei
 - `inbox/` is temporary intake. `raw/` is approved, immutable evidence. `_meta/ingestion/` holds receipts for newly processed notes; older archives may predate receipts. `log.md` records the actions and final source paths. An interrupted claim is reconciled before edits are repeated.
 - `_archive/` holds superseded wiki pages; `.obsidian/` holds client settings. The public Homebase repo ships templates and jobs, **not** a live vault, transcripts, credentials or runtime state.
 
-See [Phase 05](phases/05-brain.md) for setup and device pairing, [updating](docs/updating.md#brain-jobs) for existing installs, and [troubleshooting](docs/troubleshooting.md) for interrupted intake or backup problems. To seed a new vault, optionally start with [reviewed self-reports](prompts/self-report.md).
+See [Phase 05](phases/05-brain.md) for setup and device pairing, [updating](docs/updating.md#brain-jobs) for existing installs, and [troubleshooting](docs/troubleshooting.md) for interrupted intake or backup problems. Skip first fill or use the [local worksheet](prompts/self-report.md) to review a short dated summary outside sync and approve the exact text before sharing with an assistant or adding it to the inbox. Never share full reports or memory dumps.
 
 ## How it works
 
@@ -172,7 +190,7 @@ flowchart LR
 | [03 Monitoring](phases/03-monitoring.md) | agent | Beszel, Dozzle, Homepage |
 | [04 Hermes](phases/04-hermes.md) | agent | Hermes Agent, providers, chat bot, safety |
 | [05 Brain](phases/05-brain.md) | agent | Vault, device sync, evidence intake, six reference jobs, private backup |
-| [06 Optional](phases/06-optional.md) | agent | Cockpit, Uptime Kuma, remote folder mounts, more devices, Agent Reach, yt-dlp, agent importers, zsh terminal |
+| [06 Optional](phases/06-optional.md) | agent | Cockpit, Uptime Kuma, remote folder mounts, Samba share, more devices, Agent Reach, yt-dlp, agent importers, development tools, zsh terminal |
 | [99 Final check](phases/99-final-check.md) | agent | Health report and next steps |
 
 ## Maintenance tools
@@ -203,7 +221,7 @@ The agent stops at these points and tells you exactly what to do. Secrets are ne
 | S9 | 04 | Chat platform and web chat | Create the Discord (or Telegram) bot and enter its token in Hermes' setup; set the web chat password |
 | S10 | 05 | Brain git backup | Create a private repo, add the server's deploy key, give the repo URL and your commit name and email |
 | S11 | 05 | Client devices | Install Syncthing and Obsidian, share the device ID, accept the three folders, open the vault |
-| S12 | 05 | First fill | Paste the self-report prompt into your other AIs, save the answers to `inbox/` |
+| S12 | 05 | First fill | Skip first fill or review a short dated summary locally outside sync and approve the exact text before sharing with an assistant or adding it to the inbox. Never share full reports or memory dumps. |
 | S13 | 99 | Sign-off | Read the final report |
 
 ## Security in short

@@ -1,0 +1,9 @@
+{
+  "default": "Prefer owner preferences, priorities and dated activity for everyday decisions.",
+  "coder": "Prefer engineering conventions, technical decisions and project constraints.",
+  "ops": "Prefer device and service pages. A dated snapshot is not a live health check.",
+  "researcher": "Prefer comparisons and open questions. Distinguish evidence from opinion.",
+  "reviewer": "Prefer requirements and decisions. A prior approval is not proof of correctness.",
+  "business": "Prefer approved business goals and commercial constraints. Never infer buying intent.",
+  "writer": "Prefer stated voice and audience preferences. Do not republish private details."
+}

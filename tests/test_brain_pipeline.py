@@ -22,6 +22,33 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(ok, p.returncode == 0, p.stderr + p.stdout)
         return p.stdout
 
+    def test_exclusions_before_hash(self):
+        import json
+        self.env['BRAIN_HOLD_INBOX'] = 'held.md'
+        (self.vault / 'log.md').write_text('## [2025-01-01] blocked | blocked.md\n')
+        for name in ('held.md', 'blocked.md', 'ready.md'):
+            path = self.vault / 'inbox' / name
+            path.write_text('marker')
+            os.utime(path, (1, 1))
+        scan = json.loads(self.run_script('brain_receipts.py', 'scan'))
+        self.assertEqual(scan['held'], ['held.md'])
+        self.assertEqual(scan['blocked'], ['blocked.md'])
+        self.assertEqual([i['name'] for i in scan['inbox']], ['ready.md'])
+        for name in ('held.md', 'blocked.md'):
+            self.run_script('brain_receipts.py', 'claim', name, hashlib.sha256(b'marker').hexdigest(), ok=False)
+
+    def test_include_scope(self):
+        import json
+        root = self.root / 'notes'
+        root.mkdir()
+        for name in ('yes.md','no.md'):
+            (root / name).write_text('test')
+        self.env.update(BRAIN_NOTES_PATH=str(root), BRAIN_NOTES_INCLUDE='yes.md')
+        self.run_script('brain_notes_report.py')
+        self.assertEqual(list(json.loads((self.root / 'state/notes-snapshot.json').read_text())['files']), ['yes.md'])
+        self.env['BRAIN_NOTES_INCLUDE'] = '../bad'
+        self.run_script('brain_notes_report.py', ok=False)
+
     def test_notes_report_requires_explicit_source(self):
         self.env.pop('BRAIN_NOTES_PATH', None)
         output = self.run_script('brain_notes_report.py', ok=False)

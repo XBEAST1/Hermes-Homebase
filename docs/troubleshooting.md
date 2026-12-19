@@ -19,7 +19,7 @@ Fix, pick one:
   ```
   mkdir -p /tmp/docker-anon && DOCKER_CONFIG=/tmp/docker-anon docker compose pull <service>
   docker compose up -d <service>
-  rm -rf /tmp/docker-anon
+  rm -r /tmp/docker-anon
   ```
   Ask the user to renew the token later; Arcane's update checks for that private image will keep failing until then.
 

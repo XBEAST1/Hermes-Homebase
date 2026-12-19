@@ -17,13 +17,19 @@ STATE = Path(os.environ.get('BRAIN_JOB_STATE', Path(os.environ.get('HERMES_HOME'
 BRAIN = Path(os.environ.get('WIKI_PATH', HOME / 'brain'))
 
 
-def snapshot(root):
+def snapshot(root, include=''):
+    allowed = set(include.split(',')) if include else set()
+    if any(not name or name.startswith('.') or Path(name).name != name for name in allowed):
+        raise ValueError('invalid include list')
     def noerror(exc):
         raise exc
 
     result = {}
     paths = []
     for folder, dirs, files in os.walk(root, onerror=noerror):
+        if allowed and Path(folder) == root:
+            dirs[:] = [d for d in dirs if d in allowed]
+            files = [f for f in files if f in allowed]
         dirs[:] = [d for d in dirs if not d.startswith('.') and d.lower() not in {'node_modules', 'archive', 'private', 'templates', 'assets'} and not (Path(folder)/d).is_symlink()]
         paths.extend(Path(folder)/name for name in files if name.endswith('.md') and not name.startswith('.'))
     for path in paths:
@@ -44,13 +50,16 @@ def snapshot(root):
 
 
 def main():
-    override = os.environ.get('BRAIN_NOTES_PATH')
+    from brain_scope import settings
+    scope = settings(STATE)
+    override = scope.get('BRAIN_NOTES_PATH') or os.environ.get('BRAIN_NOTES_PATH')
+    include = scope.get('BRAIN_NOTES_INCLUDE') or os.environ.get('BRAIN_NOTES_INCLUDE','')
     if not override:
         raise ValueError('set BRAIN_NOTES_PATH to an approved Markdown directory')
     root = Path(override).expanduser().resolve()
     if root == Path(root.anchor) or root == HOME.resolve() or root == BRAIN.resolve():
         raise ValueError('select a dedicated notes directory, not the filesystem, home directory, or Brain vault')
-    mount = os.environ.get('BRAIN_NOTES_MOUNT')
+    mount = scope.get('BRAIN_NOTES_MOUNT') or os.environ.get('BRAIN_NOTES_MOUNT')
     required_mount = Path(mount).expanduser().resolve() if mount else None
     if required_mount is not None and (not os.path.ismount(required_mount) or not root.is_relative_to(required_mount)):
         raise ValueError('Notes mount unavailable or source outside it; last successful scan retained')
@@ -59,10 +68,10 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         stamp = STATE / 'notes-snapshot.json'
         old = json.loads(stamp.read_text()) if stamp.exists() else None
-        if old and old.get('source') != str(root):
+        if old and (old.get('source') != str(root) or old.get('include', '') != include):
             old = None  # A different source needs its own baseline, not a list of the old source's paths.
         now = datetime.now(ZONE)
-        current = snapshot(root)
+        current = snapshot(root, include)
         start = old['at'] if old else None
         if old:
             changes = [(kind, path) for path in sorted(current.keys() | old['files'].keys())
@@ -92,7 +101,7 @@ def main():
                     finally:
                         temp.unlink(missing_ok=True)
         temp = stamp.with_suffix('.tmp')
-        temp.write_text(json.dumps({'source': str(root), 'at': now.isoformat(timespec='seconds'), 'files': current}, sort_keys=True))
+        temp.write_text(json.dumps({'include': include, 'source': str(root), 'at': now.isoformat(timespec='seconds'), 'files': current}, sort_keys=True))
         temp.replace(stamp)
 
 

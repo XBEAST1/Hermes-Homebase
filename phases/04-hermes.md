@@ -80,12 +80,12 @@ cp ~/.hermes-homebase/repo/templates/hermes/settings.sh ~/.hermes-homebase/tmp/
 Fill `{{TS_HOST}}` in the copy, read it, then `sh ~/.hermes-homebase/tmp/settings.sh`. It must end with `Hermes settings applied`. It sets:
 
 - `approvals.mode: smart`: an auxiliary model approves low-risk commands, blocks dangerous ones and asks the user about the rest.
-- A deny list that is checked even if approvals are later switched off: force pushes, piping a download into a shell, raw writes to disks.
+- A deny list that is checked even if approvals are later switched off: `rm -rf`, force pushes and `git reset --hard`, piping a download into a shell, `chmod -R 777`, raw writes to disks. The rules match the whole command text, so a command that only mentions `rm -rf` is refused too, and `write_file` is not gated at all: a guardrail, not a sandbox.
 - `security.allow_private_urls: true`, so Hermes can open services on this server and the tailnet.
 - `gateway.allow_all_users: false`: only allowlisted chat users get answers.
 - The web chat (`webapp`), published in 4.6.
 - `checkpoints.enabled: true`: Hermes snapshots files before it changes them. `/rollback` lists the snapshots and restores any file; `/rewind` only rewinds the chat. Off by default in Hermes.
-- The official Memory Wiki plugin: a dashboard tab (and Desktop page) with browsable pages built from the chats and the memory files.
+- The official Memory Wiki plugin: a browsable page in Hermes Desktop (its dashboard tab belonged to the deprecated `hermes dashboard`) built from the chats and the memory files.
 
 MCP servers added later must get `trust: untrusted` unless the user wrote them; every tool call from an untrusted server then needs approval. Tell the user this in your report.
 
@@ -143,8 +143,7 @@ The gateway serves the web chat (Hermes' browser workspace) on `127.0.0.1:9120`.
 ## Your turn
 Set the username and password for Hermes' web chat (save them in your password manager). On your computer run:
    ssh -t <user>@{{TS_IP}} hermes webapp password
-If that says "invalid choice", run instead:
-   ssh -t <user>@{{TS_IP}} hermes dashboard password
+`hermes dashboard` is deprecated in favour of the Webapp: do not install it, and do not use its `password` command.
 Reply "password set".
 ```
 
@@ -206,8 +205,10 @@ Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/voice-mode
 Put these in the final report, they need nothing installed:
 
 - `/voice on`: every voice note gets a voice note back; `/voice tts`: every reply is spoken.
-- `/goal draft <job>`: Hermes writes what "done" means, then keeps working until a second model confirms it (20 rounds at most). `/goal status` and `/goal pause` check or stop it.
+- `/goal <job>`: a standing job in this chat. After each turn a judge model checks the last reply and continues on its own until the job is done, the user pauses it, or the turn budget runs out. The budget is `goals.max_turns` (20 turns by default; raise it for long refactors). `/goal status` shows the turns used, `/goal pause` stops the loop, `/goal resume` restarts the count, `/goal clear` drops it. `/goal draft <job>` first writes a completion contract: outcome, verification, boundaries, stop conditions. The judge reads the agent's own report, so check the result with an independent run.
 - `hermes connectors`: connect app accounts (Gmail, Notion, GitHub and more) through Nous Portal; `hermes connectors list` shows what is available. Needs a Nous Portal account.
+
+Docs: https://hermesagent.com/docs/user-guide/features/goals
 
 ### 4.8 Daily state backup
 
@@ -302,7 +303,18 @@ The tool saves existing `SOUL.md` and `profile.yaml` files for changed profiles 
 
 **Optional specialist skills:** the reference keeps `devops-master` on Ops and `code-review` on Reviewer in addition to Coder's own collection. Personal skill files are not distributed here. If the owner supplies trusted copies, review them, check for name collisions, and copy only the corresponding skill directory (including references) into `~/.hermes/profiles/<name>/skills/`. Verify with `hermes -p ops skills list --enabled-only` and `hermes -p reviewer skills list --enabled-only`. These are independent copies, not a shared coding library.
 
-Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles
+### 4.10a Optional: approve skill writes
+
+Hermes can create and edit its own skills after a task, including from the background review that runs after a turn. To review those writes first, enable the gate per profile:
+
+```sh
+hermes config set skills.write_approval true              # default profile
+hermes -p coder config set skills.write_approval true     # any other profile
+```
+
+A staged write waits in `~/.hermes/pending/skills/` and survives restarts. Review it with `/skills pending`, `/skills diff <id>`, `/skills approve <id>` or `/skills reject <id>` (`all` applies to a batch); `/skills approval off` turns the gate off and persists it. The gate covers the `skill_manage` tool only: the agent can still edit skill files through `write_file`, `patch` or the terminal, so it is a review prompt, not a sandbox. For one skill that must never change, `hermes curator lock <skill>` also blocks those direct edits.
+
+Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Once the vault exists, run `python3 tools/brain_access.py --check` from the checkout. Exit 1 means differences; 2 means stop and inspect the inputs. Review the reading contract and role hints first. With approval, use `--apply` followed by the approved names only. The tool backs up the previous prompt values privately, then uses Hermes configuration commands. For a legacy heading, review the entire suffix locally and supply its exact SHA-256 via `--legacy-sha256` only if replacing that suffix is approved. Never replace unfamiliar rules. Recheck from a fresh session. Docs: https://hermes-agent.nousresearch.com/docs/user-guide/profiles, https://hermesagent.com/docs/user-guide/features/skills#gating-agent-skill-writes-skillswrite_approval
 
 ## Checks
 
@@ -313,6 +325,7 @@ Wire the specialists into Brain in [phase 05](05-brain.md#more-profiles). Docs: 
 | One-shot prompt | `hermes chat -q "Reply with the single word: ready" --oneshot -Q` | `ready` |
 | Fallbacks usable | `hermes fallback check` | exit 0, at least one fallback |
 | Approvals | `hermes config get approvals.mode` | `smart` |
+| Deny list | `hermes config get approvals.deny --json \| jq 'length >= 15'` | `true` |
 | Gateway service | `systemctl --user is-active hermes-gateway` | `active` |
 | Linger | `loginctl show-user "$USER" -p Linger` | `Linger=yes` |
 | Web chat local | `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:9120/` | `302` to `/login` (sign-in gate on) |

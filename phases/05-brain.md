@@ -63,6 +63,8 @@ cp -n $T/obsidian/*.json $T/obsidian/.stignore $B/.obsidian/
 
 Fill the placeholders in `$B/*.md` and `$B/concepts/work-activity.md`: `{{USER_NAME}}`, `{{TZ}}`, `{{HOME}}`, `{{HOSTNAME}}`, `{{DATE}}` (today, `date +%F`). Then `grep -rn '{{' $B` must print nothing.
 
+Record the same values as `user_name`, `tz`, `home`, `hostname`, `date` plus absolute `wiki_path` and `hermes_home` in the private [Brain values file](../docs/updating.md#brain-accuracy-checks) (0600). Use the new owner's values. Fresh vaults already have the new schema and need no migration.
+
 Obsidian plugins. The vault uses four community plugins. Install them once on the server; Syncthing copies them to every device. Each comes from its author's GitHub release, pinned to the version the reference vault runs:
 
 ```
@@ -97,7 +99,7 @@ What the files and folders are, for your report:
 - `AGENTS.md`: how any AI reads the brain and adds notes. Point other AIs at this file.
 - `index.md`: catalog of every page, one line each. `log.md`: what every job did, newest at the end. `me.md`: a short profile of the owner (under 400 words).
 - `entities/`: projects, people, organizations, tools. `concepts/`: topics, plus `work-activity.md`, the dated log of the owner's work. `comparisons/`: side-by-side analyses. `queries/`: saved answers worth keeping.
-- `inbox/`: new notes waiting for the nightly ingest. `raw/`: original sources, never edited (`raw/YYYY/MM/` for processed inbox notes, `raw/self-reports/` and `raw/notes/` for first-fill reports). `_archive/`: superseded pages. `_meta/`: operational files, including `ingestion/` receipts; not part of the wiki index.
+- `inbox/`: new notes waiting for the nightly ingest. `raw/`: original sources, never edited (`raw/YYYY/MM/` for processed inbox notes, `raw/self-reports/` and `raw/notes/` for legacy or specialized archives, not first-fill destinations). `_archive/`: superseded pages. `_meta/`: operational files, including `ingestion/` receipts; not part of the wiki index.
 - Page files use lowercase names with hyphens, carry the frontmatter from `SCHEMA.md`, and link to at least 2 other pages with `[[wikilinks]]`.
 - `.obsidian/`: reading mode by default, graph colours by tag, bookmarks for Index, Me and Work activity, hotkeys (Alt+1 to Alt+6 for headings, Ctrl/Cmd+R to switch between reading and editing), template dates as DD-MM-YYYY, daily notes off, and the four plugins: Beautitab (a start page for new tabs, with the Homebase background), Paste URL into selection, Various Complements (autocomplete) and UNITADE.md (opens other file types). The owner can change settings in Obsidian; changes sync to every device.
 
@@ -295,7 +297,7 @@ After the reply:
 1. Check the test note reached the server (`ls ~/brain/inbox/`) and that `syncthing cli show connections | jq '.connections[] | .connected'` shows `true` for each device. Then delete the test note on the server (`rm ~/brain/inbox/<test note>`); it disappears from the devices too.
 2. Test the other direction: `echo "sync test" > ~/brain/_meta/sync-test.md`. Ask the user to look for `_meta/sync-test.md` in Obsidian (it appears within a minute). Then `rm ~/brain/_meta/sync-test.md`; it disappears on the device too.
 
-Explain the rule to the user: on devices the wiki is read-only by design. If they edit a page there, Syncthing marks the folder "Locally Changed" and the server's copy wins; the "Revert Local Changes" button restores it. To change something in the wiki, they write a note into `inbox/` (or tell Hermes in chat).
+Explain the rule to the user: on devices the wiki is read-only by design. If they edit a page there, Syncthing marks the folder "Locally Changed" and the server's copy wins; the "Revert Local Changes" button restores it. For corrections, use the [local review and approval steps](../prompts/self-report.md) before sharing anything in chat or adding a note to `inbox/`.
 
 ### 5.7 Jobs
 
@@ -303,19 +305,21 @@ Run the jobs in the **default Hermes profile**. Before setting its concurrency t
 
 1. Add `BRAIN_TZ={{TZ}}` once to the default profile's `~/.hermes/.env` (mode `600`); include `BRAIN_TZ` in the agent's `terminal.env_passthrough`, preserving all existing entries, so the receipt helper uses the same timezone. A missing `BRAIN_TZ` uses the reference `Asia/Karachi`. Set the scheduler timezone to the same IANA value. Make the environment visible to the gateway before testing.
 2. `brain-notes-vault-report` is optional and has no default source. In `~/.hermes/.env`, set `BRAIN_NOTES_PATH` to a dedicated, approved Markdown directory on your own server. The reporter scans eligible Markdown only within that directory and emits relative paths, never note bodies. Do not point it at your home directory, Brain vault, or a shared tree with unrelated files. For a remote source, use a separate read-only export that limits the remote credential to just the approved notes directory, then set `BRAIN_NOTES_MOUNT` to its mountpoint. Do not use the writable workstation mounts in Phase 06 for this purpose; a local read-only mount alone does not restrict a remote account key. Skip the reporter if you have no approved source; the other jobs do not need one.
-3. Install the scripts and register/update the named jobs below. On a setup with no chat bot use `local` for delivery. Leave out `--with-notes` if step 2 was skipped. Leave out `--without-digest` for the reference chat digest; use it if the owner does not want chat text summarized by their configured provider.
+3. Ask separately about each optional job before installation. Use `local` delivery without a chat bot. The example excludes both producers. Replace `--without-digest` with `--with-digest` only after the owner approves summarizing conversations across all profiles with the configured providers, including fallbacks. Add `--with-notes` only for the approved source in step 2. Get separate approval for a wider first digest window. Start with [selective capture](../prompts/capture-note.md). Existing installations must review [private scope and parity](../docs/updating.md#brain-accuracy-checks) before installing.
 
 ```bash
 cd "$HOME/.hermes-homebase/repo"
-# Replace the timezone and delivery with the recorded choices. Reference shown:
-python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --with-notes
+# Asia/Karachi and discord are placeholders: use the recorded timezone and the approved
+# delivery (local unless a chat bot was approved). Inspect the dry run before applying.
+python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --without-digest --dry-run
+python3 brain-jobs/install.py --timezone Asia/Karachi --deliver discord --without-digest
 hermes cron list
 hermes cron status
 ```
 
-This installer uses `hermes cron create` for a missing name and `hermes cron edit` for an existing job, preserving job IDs and not enabling deliberately paused jobs. It refuses duplicate names. If a producer is opted out, an existing registration is paused, not removed. Inspect the plan before writing with `--dry-run`. Scripts are read from disk at run time, but prompts are copied into jobs; re-run the installer after editing the prompt templates. No job is pinned to a model: the agent jobs use `cron.model` and Hermes' configured fallbacks; the digest makes tool-free calls through the configured cron, main and fallback model choices. If none can respond, the digest does not move its cursor.
+The installer creates missing selected jobs, edits existing jobs by ID and refuses duplicate names. Excluding a producer skips creation or pauses an enabled registration. Review any pauses with the owner before applying. Do not resume a previously paused job. The installer copies prompts into the scheduler, so updating files alone does not change registered prompts. It sets no model pins. Check existing pins and fallbacks before running. The digest tries the configured cron, main and fallback choices without tools. If none can respond, it keeps its cursor.
 
-Test with `hermes cron run <ID>` after `hermes cron list` gives the actual IDs. Allow several minutes for model-backed runs. If the caller times out, inspect `hermes cron runs <ID> --limit 5` and the vault before retrying. For the notes reporter, the first successful run seeds a baseline and creates no first-day report. A quiet backup, notes run or healthy health check is a success if the execution record confirms it. The ingest and lint are tested in 5.8.
+Test only approved, enabled jobs using `hermes cron run <ID>` with IDs from `hermes cron list`. If the caller times out, inspect `hermes cron runs <ID> --limit 5` before retrying. The first successful notes scan establishes a baseline without a report. Confirm quiet backup, notes and health runs in the execution record. Ingest and lint are tested in 5.8.
 
 Privacy: the notes reporter hashes selected local files and reports paths, not bodies. The digest redacts common patterns before model calls, but this is not a guarantee. Ingest is model-backed; never put sensitive data in the inbox in the first place. The private Git branch tip must not contain `inbox/`; older commits may still contain historically tracked files. Keep the backup repo private and don't rewrite history without separate approval.
 
@@ -323,30 +327,24 @@ Docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/cron
 
 ### 5.8 First fill (stop point S12)
 
-An empty wiki is not useful. Fill it from what the user's AIs already know.
-
-1. Hermes' own memory: write a note into the inbox (Hermes reads its memory files; you copy, not summarize):
-   ```
-   F=~/brain/inbox/$(date +%F-%H%M%S)-hermes-memory-snapshot.md
-   { printf -- '---\ncreated: %s\ncontributor: hermes\ncoverage: %s\n---\n# Hermes memory snapshot\n\n## MEMORY.md\n' "$(date -Iseconds)" "$(date +%F)"; cat ~/.hermes/memories/MEMORY.md; printf '\n\n## USER.md\n'; cat ~/.hermes/memories/USER.md; } > "$F"
-   ```
-   Read the file and remove any secret or private detail before it is ingested.
-2. If approved and no digest cursor exists, normally run the scheduled digest once for its initial coverage. A deliberate one-time first fill can use the same Hermes Python interpreter as the cron script with argument `720` for a wider initial window; do not reset an existing cursor. Inspect the resulting inbox note before publishing.
-3. Set `status: waiting-for-user` and stop:
+First fill is optional. Do not copy memory files into the vault. Set `status: waiting-for-user` and stop before adding a note or running any first-fill job:
 
 ```
 ## Your turn
-Let your other AIs introduce you to the brain. The prompt and instructions are here:
-https://github.com/XBEAST1/hermes-homebase/blob/main/prompts/self-report.md
-For each assistant you use (ChatGPT, Claude, Gemini, ...): paste the prompt in a new chat, read the answer, remove anything private, and save it as a .md file in the "inbox" folder of your brain on your computer. Name it <date>-<time>-<assistant>-self-report.md, e.g. 2026-01-15-093000-chatgpt-self-report.md.
-Notes about yourself from another notes app work too; name those <date>-<time>-<app>-notes-report.md.
-Optional: open SCHEMA.md in Obsidian. It holds the rules the brain follows (page types, tags, what is never stored). Tell me if you want a rule or tag changed before the first fill.
-Reply "first fill done" when finished (or "skip").
+Would you like to start with a short note, or skip first fill?
+
+Draft a short dated summary privately, locally outside sync. Review it in your own editor before sharing it with an assistant. Do not upload full reports, transcripts, notes exports or memory dumps. A contribution syncs to your devices and may reach the configured model and its fallbacks.
+
+If you want to contribute, approve the exact text before sharing it with me or adding it to the inbox. Send only that text. I will show the proposed note and wait for your explicit approval before writing it. Any change to the text or recipients requires fresh approval. You can also request a rule change for the maintainer to review.
+
+Reply "skip" to continue without a note or manual first-fill jobs.
 ```
 
-If the user asks for SCHEMA changes, write them as one note into `inbox/` (e.g. `<date>-<time>-owner-schema-request.md`); the ingest applies them. Do not edit `SCHEMA.md` yourself.
+On `skip`, leave registrations unchanged, add no note, and go to [More profiles](#more-profiles). Otherwise, add only the exact text the owner approves as a new inbox note. The same rule applies to schema requests, corrections and examples. A request is not permission to edit `SCHEMA.md`. Only the authorized maintainer can change published rules.
 
-After the reply, run ingest serially. It processes at most five ready notes per run. If more than five are ready, check the first batch and run it again to take the next batch. Do not put an unreviewed staging queue anywhere inside the backed-up vault.
+An initial digest is separate and optional. Only run it with explicit approval, an enabled job and no existing cursor. A wider first window (argument `720` with the cron script's interpreter) requires separate approval. Never reset a cursor or resume a paused producer for first fill.
+
+For an approved manual ingest, confirm the default job is enabled and only approved sources are eligible. If uncertain, stop. Run one batch of at most five sources at a time. Verify each batch before requesting another. Do not stage unreviewed inputs in the vault.
 
 ```
 ID=$(hermes cron list | grep -B1 'Name: *brain-nightly-ingest' | head -1 | awk '{print $1}')
@@ -367,22 +365,30 @@ grep -c . ~/brain/index.md                # the index grew
 
 If `brain_receipts.py scan` reports a pending claim, follow [interrupted intake](../docs/troubleshooting.md#brain-intake-pending-or-hash-drift) instead of redoing page edits. If `log.md` marks a filename blocked, ask for a sanitized replacement. Unclaimed, recent, or duplicate entries do not by themselves imply sensitive content.
 
-When all batches are done, run the lint once (`hermes cron run <brain-weekly-lint ID>`, same timeout) and read `~/brain/me.md` and `~/brain/index.md`. Summarize them for the user: "This is what your brain knows about you. Anything wrong or missing? Correct it by telling me, or with a note in the inbox." Put their corrections into one inbox note and run the ingest again.
+After the approved batches, run lint only if approved and enabled (`hermes cron run <brain-weekly-lint ID>`, same timeout). Read `~/brain/me.md` and `~/brain/index.md` and ask the owner to confirm the summary. Offer corrections as a new note for approval, not an automatic follow-up run.
 
-Finally, show the user how other AIs use the brain:
+Optional demonstration in an approved Hermes session:
 
 ```
-## Your turn (optional, 2 minutes)
-Open Claude Code, Codex or another coding assistant with ~/Brain as its working folder and ask:
-  "Read AGENTS.md, then tell me which projects I worked on most recently. Cite the pages you used."
-It should answer from your pages without changing anything. Then ask:
-  "Following AGENTS.md, add a note to my brain: <something about you>."
-It writes one new file into inbox/, and tonight's ingest turns it into pages.
+Read the published pages relevant to my recent work. Cite the pages you used. If evidence is missing, say so.
 ```
+
+For a contribution, ask Hermes to propose a short note without writing it. Approve the exact text before it creates a new inbox file. Only the maintenance jobs publish changes.
 
 ## More profiles
 
-The digest reads the chats of every Hermes profile. Set up Brain access for `coder`, `business`, `researcher`, `writer`, `ops`, and `reviewer`, and repeat these steps for any additional profiles you want connected. Each specialist reads the wiki and adds inbox notes. The default profile maintains the wiki.
+Set up Brain access for `coder`, `business`, `researcher`, `writer`, `ops`, and `reviewer`, and repeat these steps for any additional profiles you want connected. Use the shared [reading contract](../templates/brain/AGENTS.md#reading-any-ai) for every profile. Verify that a fresh session cites the indexed page, reports an unsupported claim as unknown and skips the Brain for unrelated questions. A memory pointer alone does not enforce access. Only the default profile's maintenance jobs process original evidence and edit published pages. The optional cross-profile digest is separate from recall.
+
+For a full setup, review the contract and role hints with the owner, then run from the checkout after profile and routine installation:
+
+```bash
+python3 tools/brain_access.py --apply default coder ops researcher reviewer business writer
+python3 tools/brain_access.py --check
+python3 tools/brain_parity.py
+python3 ~/.hermes/scripts/brain_check.py --strict --json ~/brain
+```
+
+Stop on mismatches. For legacy rules follow [profile migration instructions](04-hermes.md#410-homebase-profiles). Optional producers are off by default. Unregistered and paused jobs both mean no collection but have different registrations.
 
 ```
 N=<profile name>

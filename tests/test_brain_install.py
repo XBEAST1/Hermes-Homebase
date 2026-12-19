@@ -23,7 +23,7 @@ class InstallTest(unittest.TestCase):
             fake.write_text(f"#!{sys.executable}\nimport json, os, sys\nwith open(os.environ['CALL_LOG'], 'a') as f:\n    f.write(json.dumps(sys.argv[1:])+'\\n')\n")
             fake.chmod(0o755)
             env = dict(os.environ, HOME=d, HERMES_HOME=str(hermes), CALL_LOG=str(log), PATH=f'{d}:{os.environ["PATH"]}')
-            command = [sys.executable, str(REPO/'brain-jobs/install.py'), '--timezone', 'Europe/Berlin', '--deliver', 'local', '--with-notes']
+            command = [sys.executable, str(REPO/'brain-jobs/install.py'), '--timezone', 'Europe/Berlin', '--deliver', 'local', '--with-notes', '--with-digest']
             subprocess.run(command+['--dry-run'], check=True, env=env, capture_output=True)
             self.assertFalse(log.exists())
             self.assertFalse((hermes/'scripts').exists())
@@ -40,6 +40,8 @@ class InstallTest(unittest.TestCase):
             self.assertNotIn('resume', [c[1] for c in calls])
             for f in ('brain_common.py','brain_notes_report.py','brain_receipts.py','brain_health.py','brain_backup.sh','brain_digest.py'):
                 self.assertTrue((hermes/'scripts'/f).is_file())
+                self.assertEqual((hermes/'scripts'/f).stat().st_mode & 0o777, 0o700)
+            self.assertFalse(json.loads((hermes/'state/brain/install-args.json').read_text())['jobs']['brain-nightly-ingest'])
 
 
 if __name__ == '__main__':

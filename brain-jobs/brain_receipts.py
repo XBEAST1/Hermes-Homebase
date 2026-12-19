@@ -60,7 +60,28 @@ def valid(name):
     return bool(NAME.fullmatch(name)) and '.sync-conflict-' not in name
 
 
+def exclusions():
+    from brain_scope import settings
+    values = settings(STATE)
+    held = set(filter(None, (values.get('BRAIN_HOLD_INBOX','') + ',' + os.getenv('BRAIN_HOLD_INBOX','')).split(',')))
+    if not all(valid(name) for name in held):
+        raise ValueError('invalid hold list')
+    blocked = set()
+    for path in BRAIN.glob('log*.md'):
+        if not re.fullmatch(r'log(-\d{4})?\.md', path.name):
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('unsafe log')
+        for row in path.read_text().splitlines():
+            if row.startswith('## [') and '] blocked | ' in row:
+                blocked.add(row.split('] blocked | ',1)[1].strip())
+    return held, blocked
+
+
 def get_source(name):
+    held, blocked = exclusions()
+    if name in held or name in blocked:
+        raise ValueError('source excluded from intake')
     if not valid(name):
         raise ValueError('unsupported inbox filename')
     return INBOX / name
@@ -147,12 +168,20 @@ def finish(name):
 
 def scan():
     items = []
+    held, blocked = exclusions()
+    excluded = {'held': [], 'blocked': []}
+    if INBOX.is_symlink():
+        raise ValueError('unsafe inbox')
     for src in sorted(INBOX.iterdir()):
+        if src.name in held or src.name in blocked:
+            if valid(src.name):
+                excluded['held' if src.name in held else 'blocked'].append(src.name)
+            continue
         if not valid(src.name) or src.is_symlink() or not src.is_file() or src.stat().st_mtime > today().timestamp()-120:
             continue
         sha = digest(src)
         items.append({'name': src.name, 'sha256': sha, 'status': 'duplicate' if (LEDGER / f'{sha}.json').is_file() else 'ready'})
-    emit({'pending': pending(), 'inbox': items})
+    emit({'pending': pending(), 'inbox': items, **excluded})
 
 
 def verify():

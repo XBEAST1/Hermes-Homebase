@@ -9,7 +9,7 @@ sources: []
 
 # Me
 
-Filled in by the first ingest. See [[index]] and [[work-activity]].
+Keep the current profile under 400 words. Link to detailed pages rather than duplicating changing setup values. See [[index]] and [[work-activity]].
 
 ## Identity
 - Name: {{USER_NAME}}

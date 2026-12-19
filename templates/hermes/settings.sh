@@ -8,7 +8,11 @@ set -e
 # Approvals: an auxiliary model approves low-risk commands, blocks dangerous ones
 # and asks the user about the rest. The deny list is checked even when approvals are off.
 hermes config set approvals.mode smart
-hermes config set approvals.deny '["git push --force*", "*curl*|*sh*", "dd if=* of=/dev/*"]'
+# Deny list: fnmatch globs over the whole command text. They stop the agent's own
+# habits, not a sandbox: `write_file` is not gated, a command that only mentions
+# "rm -rf" is refused too, and so is a pipe whose later words contain "sh " or
+# "bash" (for example `| grep bash`). `| shasum` and `| shellcheck` still pass.
+hermes config set approvals.deny '["*rm *-rf*", "*rm*-rf*", "*rm *-fr*", "*rm *--recursive*", "*git push*--force*", "*git push*-f *", "*git push*-f", "*git push*+*", "*| *sh", "*| *sh *", "*|*sh", "*|sh", "*|*sh -*", "*|*bash*", "*|*zsh*", "*git reset --hard*", "*git clean *-fdx*", "*chmod *-R*777*", "*dd *of=/dev/*"]'
 
 # Let Hermes reach services on this server and the tailnet (Homepage, Arcane, Beszel).
 # Cloud metadata endpoints stay blocked.
@@ -25,7 +29,7 @@ hermes config set webapp.public_url https://{{TS_HOST}}:8448
 # Checkpoints: a snapshot before Hermes changes files, so /rollback can put any file back.
 hermes config set checkpoints.enabled true
 
-# Memory Wiki: browsable pages of what Hermes knows, in the dashboard and the Desktop app.
+# Memory Wiki: browsable pages of what Hermes knows, in Hermes Desktop.
 hermes plugins install memory-wiki --enable
 
 hermes config check >/dev/null && echo "Hermes settings applied"

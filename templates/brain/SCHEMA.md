@@ -74,6 +74,12 @@ Add a tag here before using it anywhere.
 
 **concepts/work-activity.md** (`type: concept`, tag `activity`): dated log of reported work. One section per day: projects touched, what moved, decisions, sources. Keep the last 30 days in detail; fold older days into one summary per month. Reported activity is not proof of completion.
 
+## Current state and history
+Start every current-state bullet and key decision with exactly one evidence label: `[verified]`, `[owner-confirmed]`, `[reported]`, `[proposed]`, `[superseded]`, `[uncertain]` or `[contested]`. Date and cite each claim. A proposal is not completed work. Superseded claims belong in history.
+For every entity, including tools and setup, put `## Current state` immediately after the title. Start with `Verified: YYYY-MM-DD via <evidence>` using the date and source of the actual check, not the import date. This dates the check, not every claim. If no check exists, report missing verification rather than inventing a date. Keep a short list of current claims, each with its evidence and date. Distinguish a configured default from an observed runtime result.
+
+Follow with `## History`. Preserve older claims there with original dates, citations and what superseded them. Put unresolved disagreements in the current summary as contested and preserve both accounts. New evidence updates the summary, not just the end of the page. Keep detailed project sections below the summary. Split before exceeding 200 lines.
+
 ## Evidence rules
 - Raw files are **immutable**: never edit, reformat, or add frontmatter to anything in `raw/`. Corrections go into wiki pages.
 - Keep original event dates. A new report or ingest date does not make an old status or plan current.
@@ -100,7 +106,7 @@ If a source contains such data: stop processing that source, leave it in `inbox/
 - Archive fully superseded pages to `_archive/` and remove them from the index.
 
 ## Index
-Sections: Me, Projects (Active, Paused, Done, Uncertain), Orgs, People, Topics, Tools & Setup, Activity, Comparisons, Queries. One line each: `[[page]]` plus a one-line summary. Header shows last updated date and knowledge-page count (operational files, `_meta/` and `_archive/` excluded).
+Sections: Me, Projects (Active, Paused, Done, Uncertain), Orgs, People, Topics, Tools & Setup, Activity, Comparisons, Queries. One line each: `[[page]]` plus the question it answers. Never repeat a version, count or model in a page summary. Header shows last updated date and knowledge-page count (operational files, `_meta/` and `_archive/` excluded).
 
 ## Lint (weekly)
 Check: me.md length and freshness, broken links, orphans, index coverage, frontmatter and tags vs taxonomy, project status consistency between pages and index, contradictions, pages over 200 lines, `active` projects with `updated` older than 60 days (flag, ask the owner, never change status), leftover inbox files, files in `raw/` that are not cited anywhere, and receipt hash drift. Do not edit the vault during an unresolved intake claim. Append `## [YYYY-MM-DD] lint | N issues` to the log and return a short severity-ordered summary, ending with up to 5 "Questions for you" about the owner's own projects (side-project, setup, tools) whose answers would resolve contradictions or uncertain statuses. Never ask about office projects.

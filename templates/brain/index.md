@@ -1,6 +1,6 @@
 # Wiki Index
 
-> Catalog of every knowledge page, one line each. Read this first, then [[me]].
+> Navigation only. Each summary describes what the page answers, not a version, count, model or changing status. Start with [[me]].
 > Last updated: {{DATE}} | Knowledge pages: 2
 
 ## Me

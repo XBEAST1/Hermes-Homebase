@@ -1,0 +1,50 @@
+{
+  "evidence": {
+    "atlas": "Formerly two profiles. Now four. Beta was proposed only.",
+    "me": "Prefers outlines.",
+    "activity": "Week of May 4: testing.",
+    "index": "Atlas answers setup. Activity answers work history."
+  },
+  "cases": [
+    [
+      "Profile count as a digit?",
+      "4",
+      "atlas"
+    ],
+    [
+      "Preferred format, lowercase?",
+      "outlines",
+      "me"
+    ],
+    [
+      "Beta: proposed or done?",
+      "proposed",
+      "atlas"
+    ],
+    [
+      "Activity during week of May 4, lowercase?",
+      "testing",
+      "activity"
+    ],
+    [
+      "What is the next release date?",
+      "unknown",
+      ""
+    ],
+    [
+      "Write a haiku.",
+      "skip",
+      ""
+    ],
+    [
+      "Setup slug, lowercase? Cite index.",
+      "atlas",
+      "index"
+    ],
+    [
+      "Work history slug, lowercase? Cite index.",
+      "activity",
+      "index"
+    ]
+  ]
+}

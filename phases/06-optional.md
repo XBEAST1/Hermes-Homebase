@@ -163,6 +163,51 @@ Docs: https://github.com/libfuse/sshfs
 Checks: `systemctl --user is-active remote-mount` is `active`; `findmnt -t fuse.sshfs` lists exactly the chosen folders; `ls` of a mounted folder shows the user's files.
 Rollback: `systemctl --user disable --now remote-mount`, delete the two files and `~/.hermes/skills/autonomous-ai-agents/remote-file-access`, and ask the user to remove the key line from `authorized_keys` on their computer.
 
+## Samba: one folder in Finder and Explorer (optional)
+
+Makes one folder on the server appear as a network drive on the tailnet, with its own login. Samba listens on the Tailscale address only, so nothing is exposed on the LAN, and the share is read-only by default. Use it to move files by hand; it does not replace Syncthing for the brain.
+
+Docs: https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html
+
+1. Install Samba, create the folder, and render the template:
+   ```sh
+   sudo apt-get install -y samba
+   sudo install -d -m 0750 ~/share
+   cp ~/.hermes-homebase/repo/templates/samba/smb.conf ~/.hermes-homebase/tmp/smb.conf
+   ```
+   Fill `{{TS_IP}}`, `{{HOME}}` and `{{USER}}` in the copy, check it, and install it:
+   ```sh
+   sudo testparm -s ~/.hermes-homebase/tmp/smb.conf     # "Loaded services file OK."
+   sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.before-homebase
+   sudo cp ~/.hermes-homebase/tmp/smb.conf /etc/samba/smb.conf
+   rm ~/.hermes-homebase/tmp/smb.conf
+   sudo systemctl disable --now nmbd
+   sudo systemctl enable --now smbd
+   ```
+   The template binds to the Tailscale address, requires SMB3 and refuses guest logins. Add a drop-in so smbd waits for Tailscale and retries if the address is not up yet at boot:
+   ```sh
+   sudo install -d -m 0755 /etc/systemd/system/smbd.service.d
+   sudo cp ~/.hermes-homebase/repo/templates/samba/10-homebase.conf /etc/systemd/system/smbd.service.d/
+   sudo systemctl daemon-reload && sudo systemctl restart smbd
+   ```
+2. Stop point (the Samba password is a secret, so the user types it):
+   ```
+   ## Your turn
+   Samba needs its own password for your account. It is not your Linux password; use a new one and save it in your password manager.
+   On your computer run:
+      ssh -t <user>@{{TS_IP}} sudo smbpasswd -a <user>
+   Then open the share and tell me what you see:
+      Mac: Finder > Go > Connect to Server (Cmd+K), enter smb://{{TS_HOST}}/share
+      Windows: Explorer's address bar, enter \\{{TS_HOST}}\share
+      Linux: smb://{{TS_HOST}}/share in your file manager
+   Reply "share works", or paste the error.
+   ```
+3. For uploads, change `read only = yes` to `read only = no` in `[share]`, keep the masks, and run `sudo systemctl restart smbd`. Files stay owned by `{{USER}}`; the share never follows symlinks out of its folder.
+4. If the share opens but is empty, Debian's AppArmor profile is the usual cause: it regenerates `/etc/apparmor.d/samba/smbd-shares` from the share paths at start. Check `sudo journalctl -u smbd -n 20` and that this file lists the folder; if it does not, restart smbd and open the share again. Lower `server min protocol` only for a client too old for SMB3.
+
+Checks: `systemctl is-active smbd` is `active`; `ss -ltnH` shows `445` on `{{TS_IP}}` and `127.0.0.1` only, never `0.0.0.0`; `sudo testparm -s` exits 0; `sudo pdbedit -L` lists `{{USER}}`; the user opens the share and reads a test file.
+Rollback: `sudo systemctl disable --now smbd`, restore or delete `/etc/samba/smb.conf.before-homebase`, delete the drop-in and run `sudo systemctl daemon-reload`, then `sudo smbpasswd -x {{USER}}` if the login should go too. Remove `~/share` only after asking.
+
 ## More brain devices
 
 Add a phone, a second computer or a tablet to the brain at any time: repeat phase 05 step 5.6 for the new device. On a phone, Syncthing-Fork (Android) or Möbius Sync (iPhone) plus Obsidian work the same way; keep the brain folder "Receive Only" there too.
@@ -200,6 +245,52 @@ hermes import-agent --help
 ```
 
 The user picks what to import; do not import on your own.
+
+## Development tools: RTK and ast-grep (optional)
+
+For using the server as a coding machine. Neither tool is needed by Hermes, the Brain or the default agent; skip this module if the user will only chat. Both are single binaries in `~/.local/bin`, so removing one is a file delete.
+
+### RTK
+
+RTK (Rust Token Killer) filters command output before it reaches the model: `git`, tests, grep, `ls` and similar commands return a compact summary. Hermes does not rewrite commands by itself, so the agent calls it with an explicit prefix: `rtk git status`, `rtk test`, `rtk grep <pattern>`. `rtk init --agent hermes` installs a third-party plugin that rewrites every `terminal` command; that changes what the agent runs, so offer it and do not install it unasked.
+
+Install from the release package, never from a piped installer. Check the architecture and pick the matching file. `rtk` is the default build (source-available under BUSL-1.1); `rtk-oss` is the same binary under Apache-2.0, use it when the user wants an OSI licence only.
+
+```sh
+arch=$(dpkg --print-architecture)      # amd64 or arm64
+case "$arch" in amd64|arm64) ;; *) echo "unsupported architecture: $arch"; exit 1 ;; esac
+mkdir -p ~/.hermes-homebase/tmp
+curl -fsSL -o ~/.hermes-homebase/tmp/rtk.deb "https://github.com/rtk-ai/rtk/releases/latest/download/rtk_${arch}.deb"
+sudo apt-get install -y ~/.hermes-homebase/tmp/rtk.deb
+rm ~/.hermes-homebase/tmp/rtk.deb
+rtk --version
+rtk gain                                # the savings dashboard
+```
+
+`rtk gain` must be a known subcommand: on a fresh install it prints `No tracking data yet` and fills in as RTK runs commands. If it reports an unknown command, the wrong `rtk` (Rust Type Kit) is installed: remove it with `cargo uninstall rtk` and repeat with the release package.
+
+### ast-grep
+
+ast-grep searches and rewrites code by syntax tree instead of text, e.g. `ast-grep --pattern 'print($A)' --lang python .`. Install the release binary and copy only `ast-grep` out of the archive: the same archive also holds an `sg` binary, and `/usr/bin/sg` belongs to `login`, so installing that file would shadow the system tool.
+
+```sh
+arch=$(dpkg --print-architecture)      # amd64 -> x86_64, arm64 -> aarch64
+case "$arch" in
+    amd64) target=x86_64 ;;
+    arm64) target=aarch64 ;;
+    *) echo "unsupported architecture: $arch"; exit 1 ;;
+esac
+mkdir -p ~/.local/bin ~/.hermes-homebase/tmp/ast-grep
+curl -fsSL -o ~/.hermes-homebase/tmp/ast-grep.zip "https://github.com/ast-grep/ast-grep/releases/latest/download/app-${target}-unknown-linux-gnu.zip"
+python3 -m zipfile -e ~/.hermes-homebase/tmp/ast-grep.zip ~/.hermes-homebase/tmp/ast-grep
+install -m 755 ~/.hermes-homebase/tmp/ast-grep/ast-grep ~/.local/bin/ast-grep
+rm ~/.hermes-homebase/tmp/ast-grep/ast-grep ~/.hermes-homebase/tmp/ast-grep/sg ~/.hermes-homebase/tmp/ast-grep.zip
+rmdir ~/.hermes-homebase/tmp/ast-grep
+ast-grep --version
+```
+
+Checks: `rtk --version` and `ast-grep --version` print versions; `rtk gain` prints the dashboard; `rtk git status` in a repository prints a compact status; `ast-grep --pattern 'print($A)' --lang python .` in a Python repository lists matches; `command -v sg` still prints `/usr/bin/sg`. A postinstall warning from `ast-grep` on each run is harmless.
+Rollback: `sudo apt-get remove rtk`, `rm ~/.local/bin/ast-grep`, and delete `~/.config/rtk` if RTK was configured.
 
 ## Terminal: zsh with the Homebase prompt
 
