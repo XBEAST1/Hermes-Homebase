@@ -1,19 +1,25 @@
 ---
 name: remote-file-access
-description: Live-mount workstation folders onto an agent host (SSHFS).
+description: Move files between a workstation and the agent host: SSHFS mount and Syncthing.
 category: autonomous-ai-agents
 author: Hermes Homebase
 ---
 
-# Remote file access for a headless agent
+# Remote file access between a workstation and the agent host
 
-Live-mount a workstation's folders onto a headless agent host over Tailscale (SSHFS) so the agent reads and edits them in place. Use when files must stay on the user's machine: limited agent-host storage, files that must remain local, or the agent host is reached remotely while the files live at home.
+Two channels move files between the user's workstation and the agent host. Use the SSHFS mount for one-off reads and writes into the shared work folders; use a Syncthing folder for anything the agent host must have continuously, including while the workstation is asleep.
+
+The workstation's work folders are mounted under one root on the agent host (e.g. `~/mac`). Quote paths that contain spaces. Files there are live workstation files; changes made there affect the originals.
+
+Run `mountpoint -q "$HOME/<mount-root>"` before operating on a folder. When diagnosing a missing mount, also check `systemctl --user status <mount-unit>` and use a bounded read such as `timeout 15 ls "$HOME/<mount-root>"` to verify the remote folders actually respond; a mountpoint and an active service alone do not prove a live connection. Check `journalctl --user -u <mount-unit> -n 35` for disconnects. If the folders respond, do not restart the working service; it reconnects after the workstation wakes and returns to Tailscale. Avoid writing into the mount directory while it is offline.
 
 ## Always-on rules
 
 - **Scope the mount to the workstation's work folders, never the whole home.** A whole-home mount puts the workstation's dotfiles and app data within reach of the agent host: a compromise of the agent host then reaches the workstation. Mount named folders, not `/Users/<u>` or `/home/<u>`. When the user mentions security-sensitive work, confirm the scope aloud before mounting.
 - **When the user wants whole-home access, mount the work folders and exclude the credential dirs.** The usual reason for whole-home is ad-hoc access: "I hand the agent any file from Downloads/Desktop/a stray dir." That does not require mounting dotfiles. Mount the work folders (`Desktop`, `Downloads`, `Documents`, each `~/<Project>`) as separate mounts under one agent-host root, and simply omit the credential/store dirs (`~/.ssh`, `~/Library`, `~/.config`, `.env`). This keeps the ad-hoc workflow while keeping the keychain and app secrets off the agent host. Verify the exclusion explicitly: list each credential path through the mount and confirm it is absent, rather than assuming the scope is correct.
 - **Run git and other authenticated tooling on the machine that owns the auth.** Prefer `ssh <ws> 'git -C ~/proj …'` so auth material stays on the workstation and its credential helpers still apply. The equivalent command run on the agent host reaches for the agent host's identity instead and fails or commits under the wrong author. Use the bundled `scripts/remote-git.sh` to make this one command (it quotes the repo path and every arg: a naive `"… $*"` re-splits commit messages, and an unquoted repo path breaks on folders like `My Projects`).
+- **Alternatively, let the agent host own a dedicated deploy key for the repos it must push, and keep the mount key strictly scoped.** The mount key is limited to SFTP and the shared work folders — it is the agent host's client identity toward the workstation and nothing else. Never register it with GitHub or another service, because revoking it for that service then breaks the mount too. The agent host can push to GitHub with its own SSH key (`ssh -T git@github.com` identifies the account), so no login is needed to close the commit→push loop. Run builds and git operations that need a shell or credentials on the owning machine, or use a local checkout with the user's approval.
+- **Split repos by role instead of mounting them all.** Repos the agent host itself owns or deploys get a local clone on agent-host disk with its own push rights; content and notes repos stay on the workstation (mount for reads, Syncthing for anything needed continuously); app repos with `node_modules` are built on the workstation, never over the mount. Two copies of one repo are two *clones* with push/pull — never one repo edited through a mount from two machines, and never Syncthing on a `.git` directory.
 - **Excluding credential dirs from the mount does not break push, because git runs remotely.** These two rules compose: since git executes on the workstation, it reads the workstation's own auth material directly, independent of what the mount exposes. So scoping `.ssh` off the mount only stops the agent host *seeing* the keys; the workstation still uses them to push. State this explicitly when a user worries that scoping will break their commit/push workflow: it is the reason the two rules are compatible.
 - **Do not turn on content caching when both sides write.** The user edits on the workstation while the agent edits through the mount; a content cache serves stale file bodies and the agent edits the wrong version. Start with caching off so the agent always sees current state.
 - **Mount scoping is defense-in-depth, not a hard security boundary.** Scoping limits the *filesystem view* only; the SSH channel used to create the mount can still run arbitrary commands on the workstation (`ssh <ws> 'cat ~/.ssh/id_x'`), so it reads anything regardless of what is mounted. Scoping therefore stops *ambient/accidental* exposure: an agent wandering the mounted tree, or a tool that recursively ingests it: but not deliberate access. Say this plainly when a user treats the scope as an absolute guarantee; the real boundary is whether on-demand SSH execution is trusted, not whether the mount is scoped.
@@ -21,7 +27,7 @@ Live-mount a workstation's folders onto a headless agent host over Tailscale (SS
 
 ## Procedure
 
-0. **Decide the scope and the git-auth placement before touching anything.** Scope = the work folders to expose (never the whole home); git runs on the workstation via `scripts/remote-git.sh`. Confirm both aloud for security-sensitive work: see the always-on rules above.
+0. **Decide the scope and the git-auth placement before touching anything.** Scope = the work folders to expose (never the whole home); git runs on the workstation via `scripts/remote-git.sh`, or the agent host owns a dedicated deploy key (see the always-on rules). Confirm both aloud for security-sensitive work: see the always-on rules above.
 1. **Install the distro's `sshfs` package on the agent host** and confirm `fusermount3` is present.
 2. **Enable SSH on the workstation.** macOS: System Settings → General → Sharing → Remote Login. Until this is on, port 22 is closed and every connection times out: read a timeout as "SSH not enabled," not a network fault. Probe with `nc -z -w3 <ws-ip> 22`.
 3. **Establish key-based auth from agent host to workstation.** Generate a dedicated key pair on the agent host and register its public half with the workstation's SSH server; on macOS also relax the workstation home-directory permission bit (see the StrictModes pitfall below). Confirm with `ssh -o BatchMode=yes <user>@<ip> 'whoami; echo $HOME'`.
@@ -30,14 +36,26 @@ Live-mount a workstation's folders onto a headless agent host over Tailscale (SS
 6. **Register the mount as the agent's working folder** (e.g. `hermes project create <name> <mount> --use`). Sidebar grouping resolves by working directory, so a chat only lands under this project once its workspace points at the mount.
 7. **Verify with a write**, not just a read: write a temp file through the mount, read it back, delete it. A read-only pass can mask a permissions or fstype problem.
 
+## Syncthing: the durable copy path
+
+SSHFS needs the workstation awake. Anything the agent host must still have while the workstation sleeps belongs in a Syncthing folder instead — a local copy that survives the laptop going to sleep.
+
+Both ends already run Syncthing and are paired, so adding a folder needs no install, no sudo and no service restart. Manage folders through the local REST API on `127.0.0.1:8384`; never hand-edit `config.xml`.
+
+- Direction: workstation `sendonly` + agent host `receiveonly` = one-way, the workstation is the writer. Don't sync into a directory the agent writes to; receive-only turns every local write into drift.
+- `.stignore` is per-device and does not travel with the folder — every device needs its own copy of the patterns.
+
+Full recipe (create/scan/verify calls, field names, junk patterns, cleanup): `references/syncthing.md`.
+
+A folder synced this way and then read by Hermes needs `skills.external_dirs` pointing at it — load the `hermes-agent` skill and read its skills-across-profiles reference.
+
 ## Pitfalls
 
 - **An empty mount dir or `Transport endpoint is not connected` means the mount is down, not that the folder is empty.** Diagnose before concluding a project is missing: `systemctl --user status <unit>`, `mount | grep <root>`, then probe the workstation (`ssh -o BatchMode=yes -o ConnectTimeout=5 <ws> 'ls ~/<Folder>'`). If reachable, lazily detach every stale submount (`for m in "$HOME"/<root>/*/; do fusermount3 -uz "$m" 2>/dev/null; done`; a `mount | cut -d' '` loop splits folder names with spaces such as `My Projects`) and `systemctl --user restart <unit>`; a plain restart fails while stale FUSE endpoints still occupy the mountpoints.
 - **The unit's `ExecStop` must survive spaces in folder names:** `ExecStop=/bin/bash -c 'for m in %h/<root>/*/; do mountpoint -q "$$m" && fusermount3 -u "$$m"; done; true'` (`$$` because systemd expands `$` itself). A `mount | grep | cut -d" " -f3` loop leaves `My Projects` mounted on stop.
 - **Put `StartLimitIntervalSec=` in `[Unit]`, not `[Service]`.** systemd ignores it in `[Service]` (logs "Unknown key"), so the unit silently keeps the default rate limit and can give up retrying after a long workstation sleep.
-- **Git refuses mounted repos with "dubious ownership"** because files carry the workstation uid. For read-only inspection on the agent host use `git -c safe.directory='*' <cmd>` per invocation (no global config change); writes and commits still go through `scripts/remote-git.sh`.
-- **Run builds and test suites on a local copy, not through the mount.** `git -c safe.directory='*' archive HEAD | tar -x -C "$TMPDIR/<proj>"` gives a clean tracked-files snapshot; running `uv sync`/tests over sshfs is slow and drops `.venv`/caches into the user's tree.
-
+- **Git refuses mounted repos with "dubious ownership"** because files carry the workstation uid. For read-only inspection on the agent host use `git -c safe.directory='*' <cmd>` per invocation (no global config change); writes and commits still go through `scripts/remote-git.sh` or the agent host's own deploy key. Do not make a permanent `safe.directory` exception for a repo you also edit over the mount — it disables git's ownership check for that path.
+- **Run builds and test suites on a local copy, not through the mount.** `git -c safe.directory='*' archive HEAD | tar -x -C "$TMPDIR/<proj>"` gives a clean tracked-files snapshot; running `uv sync`/tests over sshfs is slow and drops `.venv`/caches into the user's tree. Measured on a live mount: `git status` costs ~3.2 s per call even on a 6 MB text repo (one round trip per `stat`), and `du -sh` on a repo with `node_modules` ran past 180 s.
 - **macOS homes are `/Users/<user>`, not `/home/<user>`.** Users often say `/home/<user>`; mounting that path fails or mounts the wrong thing. Take `$HOME` from the workstation as the source of truth.
 - **`volname` is a macOS sshfs option** and is rejected on Linux (`unknown option`); drop it from the option set.
 - **macOS sshd silently rejects key auth when `$HOME` is group/world-writable** (StrictModes). Relaxing the home-directory permission bit fixes this: a correct key alone is not enough.

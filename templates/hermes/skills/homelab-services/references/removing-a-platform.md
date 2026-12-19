@@ -7,3 +7,9 @@
 5. **Review the `apt autoremove` list before the user confirms**: check nothing Docker-related, and that system-Python libs in it are unused (Hermes and other agents use their own venvs; grep user scripts for imports).
 6. **Remove its reverse-proxy routes** (`tailscale serve --https=<port> off`), dashboard-shortcut backups, the skill that managed it, and references to it in other skills (`grep -rIl -i <name> ~/.hermes/skills`).
 7. Leftover root-owned dirs and `systemctl reset-failed` go in one sudo command for the user.
+
+## Disable an optional browser admin panel first
+
+1. Confirm whether the user needs a browser-only feature or simply uses SSH for the same work. Inspect installed modules with `dpkg-query -W` or `apt-cache policy`; for Cockpit, Storage is a separate `cockpit-storaged` package. Identify the listener with `systemctl list-sockets --all` and map its exact route using `tailscale serve status`.
+2. If disablement is authorized, verify SSH from the user's machine before removing the panel's entry point. For a socket-activated service, disable the socket with `sudo systemctl disable --now <panel>.socket` rather than only stopping the service; otherwise a request can start it again. Remove only its confirmed Tailscale route and dashboard card, preserving packages and configuration for rollback.
+3. Read back socket state, listening ports and the remaining routes; verify SSH still works and the removed URL no longer serves the panel. Decide whether to purge later, separately from disabling access.

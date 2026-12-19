@@ -43,9 +43,40 @@ on each other, so batching turns a 15-call walk into 3 turns.
 5. Purge packages with `apt-get -s purge <list>` first (shows what goes), then `sudo apt-get purge -y` and `sudo apt-get autoremove --purge -y`.
 6. Measure `df` before and after and rerun the host health check; report freed space and remaining warnings.
 
+## Scheduled-automation audit ("unnecessary jobs")
+
+When the user asks what runs on its own and wants the clutter gone, sweep five
+sources — `crontab -l` alone misses nearly everything on Debian:
+
+1. **System cron:** `crontab -l`, `/etc/crontab`, `/etc/cron.d/*`, and the
+   `run-parts` dirs `/etc/cron.{hourly,daily,weekly,monthly}`. Stock entries
+   (e2scrub_all, apt-compat, dpkg, logrotate, man-db) are not findings.
+2. **Systemd timers, both scopes:** `systemctl list-timers --all --no-pager` and
+   `systemctl --user list-timers --all --no-pager`. Without `--all`, elapsed and
+   inactive timers stay hidden.
+3. **udev triggers:** `ls /etc/udev/rules.d/`. An empty directory is itself
+   evidence — say so, it rules out a hidden event hook.
+4. **Hermes' own scheduler:** `~/.hermes/cron/jobs.json` (per profile).
+   Agent-scheduled jobs are invisible to cron and systemd, and a user who
+   "set this up in chat" usually means these.
+5. **The unit and its script, not just the schedule string:**
+   `systemctl cat <unit>.timer <unit>.service`, then read the `ExecStart` script.
+
+Judge a job by **measured cost**, never by its schedule string: a 10 s timer is
+8,640 runs/day, and each run can carry a slow blocking call. Method and the
+event-driven replacement are in `references/scheduled-jobs-audit.md`.
+
+**After any service removal, grep the job tree for its name** (`smbd`,
+`smbcontrol`, …). Timers keep dead `After=<gone>.service` deps and scripts keep
+calls to purged binaries; under `|| :` those fail silently and make a job look
+alive when half of it is not.
+
+Narrow `grep -r` to `/etc` and the specific app dirs. A recursive grep across a
+whole home directory blows the terminal timeout and returns nothing usable.
+
 ## Root changes (sudo)
 
-In an interactive session, `sudo` commands prompt the user through Hermes's masked password prompt, so do not assume "no sudo": try the real command once the user has asked for the change. Write config files with `write_file` to scratch, then `sudo install -m 644 -o root -g root <scratch> <dest>`, validate (`sudo sshd -t`), reload, and delete the scratch copy.
+In an interactive session, `sudo` commands prompt the user through Hermes's masked password prompt, so do not assume "no sudo": a failed `sudo -n true` only proves there is no passwordless root. Run unit changes as `sudo systemctl ...` — bare `systemctl stop/disable` goes through polkit, which refuses non-interactively with "Interactive authentication required" even when `sudo` would prompt. Write config files with `write_file` to scratch, then `sudo install -m 644 -o root -g root <scratch> <dest>`, validate (`sudo sshd -t`), reload, and delete the scratch copy.
 
 Key-only SSH: before reloading, prove key login works from the client (`ssh -o BatchMode=yes -o PreferredAuthentications=publickey <host> true` on the user's machine) so the change cannot lock them out. After the reload, verify from both sides: `sudo sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin) '` and a client `ssh -o PubkeyAuthentication=no` that must end in `Permission denied (publickey)`.
 
@@ -55,6 +86,8 @@ Key-only SSH: before reloading, prove key login works from the client (`ssh -o B
 - Use `shred -u` for files that held secrets.
 - Removing a whole platform (CasaOS-style) and its installer-added packages: follow the homelab-services skill's `references/removing-a-platform.md`.
 - After any reboot, check user units that depend on the network (SSHFS mounts) actually came back; a boot-time race with Tailscale leaves them inactive with exit 0.
+- A system service that binds a specific interface at startup (Samba with `bind interfaces only = yes`, some VPNs) can come up bound to loopback only: if it starts the instant the NIC link is still down, the interface isn't there to bind yet. `After=network-online.target` does NOT prevent this — network-online is satisfied while DHCP is still negotiating. Symptom: the service runs and looks healthy, `ss -tlnp` shows only 127.0.0.1 on its port, and it is unreachable over LAN. Diagnose with `ss -tlnp | grep :<port>`, not the service status. Fix with a drop-in (`/etc/systemd/system/<svc>.service.d/*.conf`): `After=dhcpcd.service NetworkManager-wait-online.service` plus an `ExecStartPre` loop that waits up to 60s for `ip -4 addr show dev <iface>` to hold an `inet` address before bind. Verify with `systemctl show -p ExecStartPre` and a re-listening check.
+- Verifying a udev rule is gone: `udevadm test --action=change /sys/block/sr0 | grep -i cdrom` is a false-positive trap, because stock `/usr/lib/udev/rules.d/60-cdrom_id.rules` always prints ID_CDROM properties and the `/dev/cdrom` symlink. Grep for your rule's own RUN target (e.g. `cdrom-sync|systemd-run`) instead, and confirm the only RUN left is stock (`73-seat-late.rules:16 RUN 'uaccess'`).
 - Fixes that restart a service hosting your own session need a delayed restart (`systemd-run --user --on-active=30 systemctl --user restart <unit>`).
 
 ## Before reporting done

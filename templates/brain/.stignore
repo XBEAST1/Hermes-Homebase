@@ -3,5 +3,14 @@
 .obsidian
 .trash
 .git
-(?d).DS_Store
 *.sync-conflict-*
+
+// macOS metadata — never synced, Syncthing may delete it
+(?d).DS_Store
+(?d).localized
+(?d).Spotlight-V100
+(?d).Trashes
+(?d).fseventsd
+(?d).TemporaryItems
+(?d).apdisk
+(?d)._*
